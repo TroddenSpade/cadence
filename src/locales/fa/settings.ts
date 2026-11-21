@@ -38,7 +38,6 @@ export const faSettings: Record<string, string> = {
   'Last synced {date}': 'آخرین همگام‌سازی: {date}',
   'Check {email} for a 6-digit sign-in code. Enter it below.':
     'برای کد ورود ۶ رقمی، {email} را بررسی کنید. آن را در پایین وارد کنید.',
-  'Could not send the link.': 'پیوند ارسال نشد.',
   'Sync now': 'همین حالا همگام‌سازی',
   'Sign out': 'خروج از حساب',
   'Practice works offline. Changes merge with your account when you reconnect, and resetting progress on one device clears it everywhere.':
@@ -49,6 +48,12 @@ export const faSettings: Record<string, string> = {
   'you@example.com': 'you@example.com',
   'Sending…': 'در حال ارسال…',
   'Email me a code': 'کد را برایم ایمیل کن',
+  'Resend in {seconds}s': 'ارسال دوباره تا {seconds} ثانیه',
+  'Please wait before requesting another code.':
+    'پیش از درخواست کد تازه، کمی صبر کنید.',
+  'Enter a valid email address.': 'یک نشانی ایمیل معتبر وارد کنید.',
+  'Could not send the code. Check your connection and try again.':
+    'کد ارسال نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
   'Sign-in code': 'کد ورود',
   '6-digit code': 'کد ۶ رقمی',
   'Verifying…': 'در حال تأیید…',
@@ -61,8 +66,6 @@ export const faSettings: Record<string, string> = {
   'Could not verify the code. Check your connection and try again.':
     'کد تأیید نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
   'Sync is not configured in this build.': 'همگام‌سازی در این نسخه تنظیم نشده است.',
-  'Could not send the sign-in link. Check your connection and try again.':
-    'پیوند ورود ارسال نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.',
 
   // Language panel
   Language: 'زبان',

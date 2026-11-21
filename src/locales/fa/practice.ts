@@ -58,4 +58,34 @@ export const faPractice: Record<string, string> = {
   Change: 'تغییر',
   'Answer on either surface. Pitch class is what counts.':
     'روی هر سطحی پاسخ دهید؛ آنچه مهم است کلاس نواک است.',
+
+  // ── Practice modes and session length ─────────────────────────────
+  'Session focus': 'تمرکز جلسه',
+  'Choose a practice mode': 'یک حالت تمرین انتخاب کنید',
+  'Session length': 'طول جلسه',
+  'Due review': 'مرور سررسیده',
+  'Only skills whose review date has arrived.':
+    'فقط مهارت‌هایی که تاریخ مرورشان رسیده است.',
+  'Weakest skills': 'ضعیف‌ترین مهارت‌ها',
+  'Low-strength skills that are not due yet.':
+    'مهارت‌های کم‌توان که هنوز سررسیده نشده‌اند.',
+  'New material': 'مطالب تازه',
+  'Skills from the most recently completed lesson.':
+    'مهارت‌های آخرین درس تکمیل‌شده.',
+  Maintenance: 'نگهداشت',
+  'One question per previously mastered skill.':
+    'یک پرسش برای هر مهارتِ قبلاً تسلط‌یافته.',
+  'Mixed test': 'آزمون ترکیبی',
+  'Interleaved review with no immediate topic repetition.':
+    'مرور درهم‌آمیخته بدون تکرار بلافاصلهٔ یک موضوع.',
+  'Estimated session: {n} questions · about {minutes} min':
+    'جلسهٔ برآوردی: {n} پرسش · حدود {minutes} دقیقه',
+  'Nothing queued for this mode': 'چیزی برای این حالت در صف نیست',
+  'No skills match this mode yet': 'هنوز مهارتی با این حالت هم‌خوان نیست',
+  'Try another mode. Due review needs overdue skills, New material needs a completed lesson, and Maintenance needs skills you have already mastered.':
+    'حالت دیگری را امتحان کنید. مرور سررسیده به مهارت‌های گذشته‌زمان نیاز دارد، مطالب تازه به درس تکمیل‌شده، و نگهداشت به مهارت‌هایی که قبلاً در آن‌ها تسلط یافته‌اید.',
+  'Practice session size': 'اندازهٔ جلسهٔ تمرین',
+  'Used for the estimated length and question count of each practice session.':
+    'برای طول برآوردی و تعداد پرسش‌های هر جلسهٔ تمرین استفاده می‌شود.',
+  'Mixed test mode': 'حالت آزمون ترکیبی',
 };

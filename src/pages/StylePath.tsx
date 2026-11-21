@@ -1,9 +1,15 @@
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Icon from '../components/Icons';
-import { ANALYSIS_MAP } from '../lib/analysis';
-import { LOOP_KEYS, LOOP_STYLES } from '../lib/loops';
-import { REPERTOIRE_MAP } from '../data/repertoire';
-import { STYLE_PATH_MAP, stylePathProgress, type StylePathStep } from '../data/stylePaths';
+import {
+  STYLE_PATH_MAP,
+  resolveStylePathStep,
+  stylePathCheckpointKey,
+  stylePathProgress,
+  stylePathStepComplete,
+  stylePathStepKey,
+  type StylePathStep,
+} from '../data/stylePaths';
 import { useCurriculum } from '../data/i18n';
 import { useI18n } from '../lib/i18n';
 import { useProgress } from '../lib/progress';
@@ -17,38 +23,16 @@ interface ResolvedStep {
   completed: boolean;
 }
 
-const ROOMS: Record<
-  Extract<StylePathStep, { kind: 'room' }>['room'],
-  { title: string; detail: string; route: string }
-> = {
-  'sight-reading': {
-    title: 'Sight-reading room',
-    detail: 'Read four bars, play them back in order, and check every pitch.',
-    route: '/sight-reading',
-  },
-  rhythm: {
-    title: 'Rhythm room',
-    detail: 'Echo a two-bar pattern by tapping, then play the same rhythm on one note.',
-    route: '/rhythm',
-  },
-  trainer: {
-    title: 'Trainer',
-    detail: 'Build a short drill on the topic this path is developing.',
-    route: '/trainer',
-  },
-  repertoire: {
-    title: 'Graded repertoire',
-    detail: 'Choose another piece at the same level and read it once without stopping.',
-    route: '/repertoire',
-  },
-};
-
 export default function StylePathPage() {
   const { pathId } = useParams<{ pathId: string }>();
   const path = pathId ? STYLE_PATH_MAP[pathId] : undefined;
   const { t } = useI18n();
   const { lessonMap } = useCurriculum();
-  const { state } = useProgress();
+  const { state, togglePathStep, setActivePath } = useProgress();
+
+  useEffect(() => {
+    if (path) setActivePath(path.id);
+  }, [path, setActivePath]);
 
   if (!path) {
     return (
@@ -67,68 +51,24 @@ export default function StylePathPage() {
     );
   }
 
-  const progress = stylePathProgress(path, state.lessons);
+  const progress = stylePathProgress(path, state);
   const percent = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
 
-  const resolve = (step: StylePathStep): ResolvedStep => {
-    if (step.kind === 'lesson') {
-      const lesson = lessonMap[step.lessonId];
-      return {
-        step,
-        kindLabel: 'Lesson',
-        title: lesson?.title ?? step.lessonId,
-        detail: lesson?.summary ?? '',
-        route: `/lesson/${step.lessonId}`,
-        completed: Boolean(state.lessons[step.lessonId]?.completedAt),
-      };
-    }
-    if (step.kind === 'piece') {
-      const piece = REPERTOIRE_MAP[step.pieceId];
-      return {
-        step,
-        kindLabel: 'Repertoire',
-        title: piece?.title ?? step.pieceId,
-        detail: piece?.summary ?? '',
-        route: `/repertoire/${step.pieceId}`,
-        completed: false,
-      };
-    }
-    if (step.kind === 'loop') {
-      const style = LOOP_STYLES.find((candidate) => candidate.id === step.styleId) ?? LOOP_STYLES[0];
-      const key = LOOP_KEYS.find((candidate) => candidate.pc === step.keyPc) ?? LOOP_KEYS[0];
-      return {
-        step,
-        kindLabel: 'Backing loop',
-        title: t('{style} in {key}', { style: t(style.label), key: key.label }),
-        detail: style.description,
-        route: `/loops?style=${style.id}&key=${key.pc}`,
-        completed: false,
-      };
-    }
-    if (step.kind === 'analysis') {
-      const progression = ANALYSIS_MAP[step.progressionId];
-      return {
-        step,
-        kindLabel: 'Analysis',
-        title: progression?.title ?? step.progressionId,
-        detail: progression?.blurb ?? '',
-        route: `/analysis?progression=${step.progressionId}`,
-        completed: false,
-      };
-    }
-    const room = ROOMS[step.room];
-    return {
-      step,
-      kindLabel: 'Practice room',
-      title: room.title,
-      detail: room.detail,
-      route: room.route,
-      completed: false,
-    };
-  };
+  const resolved: ResolvedStep[] = path.steps.map((step) => ({
+    step,
+    ...resolveStylePathStep(step, lessonMap, t),
+    completed: stylePathStepComplete(path.id, step, state),
+  }));
 
-  const resolved = path.steps.map(resolve);
-  const next = resolved.find((step) => step.step.kind === 'lesson' && !step.completed) ?? resolved[0];
+  const next = resolved.find((step) => !step.completed);
+  const nextRoute = next?.route ?? (!progress.checkpointDone ? path.checkpoint.route : undefined);
+  const nextLabel = next
+    ? progress.done === 0
+      ? t('Start the path')
+      : t('Continue path')
+    : !progress.checkpointDone
+      ? t('Open checkpoint')
+      : t('Path complete');
 
   return (
     <div className="page paths-page">
@@ -150,16 +90,16 @@ export default function StylePathPage() {
           <p className="path-description">{t(path.description)}</p>
         </div>
         <div className="header-stat path-stat">
-          <span>{t('Lessons completed')}</span>
+          <span>{t('Path progress')}</span>
           <strong>
             {progress.done} / {progress.total}
           </strong>
           <div className="progress-track slim">
             <div className="progress-fill" style={{ width: `${percent}%` }} />
           </div>
-          {next && (
-            <Link className="button secondary small" to={next.route}>
-              {progress.done === 0 ? t('Start the path') : t('Continue path')}
+          {nextRoute && (
+            <Link className="button secondary small" to={nextRoute}>
+              {nextLabel}
               <Icon name="arrow" size={14} />
             </Link>
           )}
@@ -183,17 +123,76 @@ export default function StylePathPage() {
                 {step.completed ? <Icon name="check" size={15} /> : index + 1}
               </span>
               <div className="path-step-body">
-                <span className="path-step-kind">{t(step.kindLabel)}</span>
-                <strong>{t(step.title)}</strong>
-                <p>{t(step.detail)}</p>
+                <span className="path-step-kind">{step.kindLabel}</span>
+                <strong>{step.title}</strong>
+                <p>{step.detail}</p>
               </div>
-              <Link className="path-step-open" to={step.route} aria-label={t('Open {title}', { title: t(step.title) })}>
+              {step.step.kind !== 'lesson' && (
+                <button
+                  className={`path-step-check ${step.completed ? 'done' : ''}`}
+                  aria-pressed={step.completed}
+                  onClick={() => togglePathStep(path.id, stylePathStepKey(path.id, step.step))}
+                >
+                  <Icon name={step.completed ? 'check' : 'target'} size={14} />
+                  {step.completed ? t('Done') : t('Mark done')}
+                </button>
+              )}
+              <Link className="path-step-open" to={step.route} aria-label={t('Open {title}', { title: step.title })}>
                 <Icon name="arrow" size={16} />
               </Link>
             </li>
           ))}
         </ol>
       </section>
+
+      <section className={`panel path-checkpoint ${progress.checkpointDone ? 'completed' : ''}`}>
+        <div className="path-checkpoint-copy">
+          <span className="eyebrow">{t('Checkpoint')}</span>
+          <h2>{t(path.checkpoint.title)}</h2>
+          <p>{t(path.checkpoint.description)}</p>
+        </div>
+        <div className="button-row">
+          <Link className="button secondary small" to={path.checkpoint.route}>
+            {t('Open checkpoint')} <Icon name="arrow" size={14} />
+          </Link>
+          <button
+            className={`button ${progress.checkpointDone ? 'ghost' : 'primary'} small`}
+            aria-pressed={progress.checkpointDone}
+            onClick={() => togglePathStep(path.id, stylePathCheckpointKey(path.id))}
+          >
+            <Icon name={progress.checkpointDone ? 'check' : 'target'} size={14} />
+            {progress.checkpointDone ? t('Checkpoint complete') : t('Mark checkpoint complete')}
+          </button>
+        </div>
+      </section>
+
+      <div className="path-reference-grid">
+        <section className="panel path-reference">
+          <span className="eyebrow">{t('Vocabulary')}</span>
+          <h2>{t('Words for this style')}</h2>
+          <dl className="path-vocabulary">
+            {path.vocabulary.map((word) => (
+              <div key={word.term}>
+                <dt>{t(word.term)}</dt>
+                <dd>{t(word.definition)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className="panel path-reference">
+          <span className="eyebrow">{t('Listening list')}</span>
+          <h2>{t('Hear the style')}</h2>
+          <ul className="path-listening">
+            {path.listening.map((item) => (
+              <li key={item.title}>
+                <strong>{t(item.title)}</strong>
+                <span>{t(item.credit)}</span>
+                <p>{t(item.why)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
 
       <section className="panel paths-note">
         <div className="panel-head">

@@ -96,6 +96,7 @@ test.describe('language switching', () => {
       { path: '/glossary', heading: 'واژه‌نامه' },
       { path: '/assignments', heading: 'تکالیف و برگه‌های تمرین' },
       { path: '/practice', heading: 'تمرین روزانه' },
+      { path: '/placement', heading: 'نقطهٔ شروع خود را پیدا کنید' },
       { path: '/tools', heading: 'ابزارها' },
       { path: '/settings', heading: 'تنظیمات' },
       { path: '/metronome', heading: 'مترونوم' },

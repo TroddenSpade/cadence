@@ -38,4 +38,35 @@ export const faLesson: Record<string, string> = {
   Guitar: 'گیتار',
   'Tap instruments in exercises to answer. Sound follows your timbre setting.':
     'در تمرین‌ها برای پاسخ روی سازها بزن. صدا از تنظیم رنگ صدای تو پیروی می‌کند.',
+
+  // ── Recall warm-up and transfer task ──────────────────────────────
+  'Recall warm-up': 'گرم‌کردن یادآوری',
+  'Readiness check': 'آزمون آمادگی',
+  'Retrieve before you learn': 'پیش از یادگیری، یادآوری کن',
+  'Three quick questions from the lessons this one builds on.':
+    'سه پرسش کوتاه از درس‌هایی که این درس بر آن‌ها ساخته شده است.',
+  'A short readiness check before your first lesson.':
+    'یک بررسی کوتاه آمادگی پیش از نخستین درس.',
+  'Warm-up complete': 'گرم‌کردن کامل شد',
+  '{correct} of {total} recalled': '{correct} از {total} یادآوری شد',
+  'Redo warm-up': 'تکرار گرم‌کردن',
+  'Start warm-up': 'شروع گرم‌کردن',
+  'Transfer task': 'تمرین انتقال',
+  'Transfer complete': 'انتقال کامل شد',
+  'Mark transfer complete': 'علامت‌زدن انتقال به‌عنوان کامل',
+  'Play it': 'بنوازش',
+  'Sing it': 'بخوانش',
+  'Transcribe it': 'نت‌نویسی‌اش کن',
+  'Analyse it': 'تحلیلش کن',
+  'Tap it': 'ضربش را بزن',
+  'Play the central pattern from “{lesson}” in two keys. Sing the root of each chord before you play it.':
+    'الگوی اصلی «{lesson}» را در دو مایه بنواز. پیش از نواختن هر آکورد، پایهٔ آن را بخوان.',
+  'Sing the main melodic or harmonic pattern from “{lesson}” from memory. Then play it on your instrument without looking at the page.':
+    'الگوی اصلی ملودیک یا هارمونیک «{lesson}» را از حافظه بخوان. سپس آن را بدون نگاه به صفحه روی سازت بنواز.',
+  'Transcribe the two-bar pattern you just heard in “{lesson}”. Label the rhythm, then play it back once.':
+    'الگوی دومیزانی را که در «{lesson}» شنیدی نت‌نویسی کن. ریتم را برچسب بزن، سپس یک بار بنوازش.',
+  'Find one example of “{lesson}” in a piece you know. Name the bass motion and the cadence, then play the closing two chords.':
+    'یک نمونه از «{lesson}» را در قطعه‌ای که می‌شناسی پیدا کن. حرکت باس و کادنس را نام ببر، سپس دو آکورد پایانی را بنواز.',
+  'Tap the rhythm from “{lesson}” once, count it aloud, then play it on one note at a steady pulse.':
+    'ریتم «{lesson}» را یک بار بزن، با صدای بلند بشمار، سپس آن را روی یک نُت با ضربی یکدست بنواز.',
 };

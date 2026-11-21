@@ -110,23 +110,118 @@ describe('normalizeState', () => {
     );
     expect(rejected.settings.guitarTuning).toBe('standard');
   });
+
+  it('keeps skipped lessons and the latest placement result', () => {
+    const state = normalizeState(
+      {
+        lessons: {
+          known: { skippedAt: 500, transferDoneAt: 550, bestScore: 0, attempts: 0 },
+        },
+        placement: {
+          completedAt: 1_000,
+          level: 'beginner',
+          recommendedLessonId: 'order-of-sharps',
+          overall: 0.6,
+          scores: { reading: { correct: 4, total: 5 } },
+        },
+        pathSteps: { 'pop:piece:twinkle': 700 },
+        activePathId: 'pop',
+        activePathUpdatedAt: 800,
+      },
+      'device-a',
+    );
+    expect(state.lessons.known.skippedAt).toBe(500);
+    expect(state.lessons.known.transferDoneAt).toBe(550);
+    expect(state.placement?.level).toBe('beginner');
+    expect(state.placement?.scores.reading).toEqual({ correct: 4, total: 5 });
+    expect(state.placement?.scores.rhythm).toEqual({ correct: 0, total: 0 });
+    expect(state.pathSteps['pop:piece:twinkle']).toBe(700);
+    expect(state.activePathId).toBe('pop');
+    expect(state.activePathUpdatedAt).toBe(800);
+  });
 });
 
 describe('mergeStates', () => {
   it('merges lessons by earliest completion and best score', () => {
     const local = makeState({
-      lessons: { lesson: { completedAt: 2_000, bestScore: 80, attempts: 3 } },
+      lessons: { lesson: { completedAt: 2_000, transferDoneAt: 2_100, bestScore: 80, attempts: 3 } },
     });
     const remote = makeState({
       lessons: {
-        lesson: { completedAt: 1_000, bestScore: 90, attempts: 1 },
+        lesson: { completedAt: 1_000, transferDoneAt: 1_900, bestScore: 90, attempts: 1 },
         extra: { completedAt: 1_500, bestScore: 70, attempts: 1 },
       },
     });
 
     const merged = mergeStates(local, remote);
-    expect(merged.lessons.lesson).toEqual({ completedAt: 1_000, bestScore: 90, attempts: 3 });
+    expect(merged.lessons.lesson).toEqual({
+      completedAt: 1_000,
+      skippedAt: undefined,
+      transferDoneAt: 1_900,
+      bestScore: 90,
+      attempts: 3,
+    });
     expect(merged.lessons.extra.bestScore).toBe(70);
+  });
+
+  it('keeps the earliest skip and the newest placement', () => {
+    const local = makeState({
+      lessons: { known: { skippedAt: 2_000, bestScore: 0, attempts: 0 } },
+      placement: {
+        completedAt: 1_000,
+        level: 'beginner',
+        recommendedLessonId: 'order-of-sharps',
+        overall: 0.6,
+        scores: {
+          reading: { correct: 0, total: 0 },
+          rhythm: { correct: 0, total: 0 },
+          intervals: { correct: 0, total: 0 },
+          chords: { correct: 0, total: 0 },
+          ear: { correct: 0, total: 0 },
+        },
+      },
+    });
+    const remote = makeState({
+      lessons: { known: { skippedAt: 1_500, bestScore: 0, attempts: 0 } },
+      placement: {
+        completedAt: 2_000,
+        level: 'intermediate',
+        recommendedLessonId: 'diatonic-functions',
+        overall: 0.8,
+        scores: {
+          reading: { correct: 0, total: 0 },
+          rhythm: { correct: 0, total: 0 },
+          intervals: { correct: 0, total: 0 },
+          chords: { correct: 0, total: 0 },
+          ear: { correct: 0, total: 0 },
+        },
+      },
+    });
+
+    const merged = mergeStates(local, remote);
+    expect(merged.lessons.known.skippedAt).toBe(1_500);
+    expect(merged.placement?.level).toBe('intermediate');
+  });
+
+  it('merges path step completions and the most recently active path', () => {
+    const local = makeState({
+      pathSteps: { 'pop:piece:twinkle': 2_000 },
+      activePathId: 'pop',
+      activePathUpdatedAt: 1_000,
+    });
+    const remote = makeState({
+      pathSteps: { 'pop:piece:twinkle': 1_500, 'jazz:analysis:two-five-one': 1_800 },
+      activePathId: 'jazz',
+      activePathUpdatedAt: 2_000,
+    });
+
+    const merged = mergeStates(local, remote);
+    expect(merged.pathSteps).toEqual({
+      'pop:piece:twinkle': 1_500,
+      'jazz:analysis:two-five-one': 1_800,
+    });
+    expect(merged.activePathId).toBe('jazz');
+    expect(merged.activePathUpdatedAt).toBe(2_000);
   });
 
   it('sums XP once per device, even after repeated merges', () => {

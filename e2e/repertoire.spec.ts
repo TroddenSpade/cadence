@@ -1,26 +1,58 @@
 import { expect, openRoute, progressState, seedProgress, test } from './fixtures';
+import { REPERTOIRE } from '../src/data/repertoire';
+
+const countAtLevel = (level: string) => REPERTOIRE.filter((piece) => piece.level === level).length;
 
 test.describe('graded repertoire', () => {
   test('lists every piece and filters by level', async ({ page }) => {
     await openRoute(page, '/repertoire');
 
     const cards = page.locator('.repertoire-card');
-    await expect(cards).toHaveCount(5);
+    await expect(cards).toHaveCount(REPERTOIRE.length);
     await expect(cards.first()).toContainText('Ode to Joy');
     await expect(cards.first()).toContainText('After');
     await expect(page.locator('.repertoire-note')).toBeVisible();
 
     await page.getByRole('button', { name: 'Early intermediate' }).click();
-    await expect(cards).toHaveCount(2);
+    await expect(cards).toHaveCount(countAtLevel('early'));
     await expect(cards.filter({ hasText: 'Minuet in G' })).toBeVisible();
     await expect(cards.filter({ hasText: 'Scarborough Fair' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Beginner', exact: true }).click();
-    await expect(cards).toHaveCount(3);
+    await expect(cards).toHaveCount(countAtLevel('beginner'));
     await expect(cards.filter({ hasText: 'Twinkle, Twinkle, Little Star' })).toBeVisible();
 
+    await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+    await expect(cards).toHaveCount(countAtLevel('advanced'));
+    await page.getByRole('button', { name: 'Master', exact: true }).click();
+    await expect(cards).toHaveCount(countAtLevel('master'));
+
     await page.getByRole('button', { name: 'All levels' }).click();
-    await expect(cards).toHaveCount(5);
+    await expect(cards).toHaveCount(REPERTOIRE.length);
+  });
+
+  test('shows difficulty metadata and practice scaffolding', async ({ page }) => {
+    await openRoute(page, '/repertoire/chromatic-turn');
+
+    await expect(page.locator('main h1')).toHaveText('Chromatic Turn');
+    const difficulty = page.locator('.repertoire-difficulty');
+    await expect(difficulty).toContainText('Position shifts');
+    await expect(difficulty).toContainText('Tempo target');
+    await expect(difficulty).toContainText(/chromatic passing tones/i);
+
+    const scaffold = page.locator('.repertoire-plan');
+    await expect(scaffold).toContainText('Phrase loop');
+    await expect(scaffold).toContainText('Tempo ladder');
+    await expect(scaffold).toContainText('Recording checkpoint');
+    const phrases = scaffold.locator('.phrase-button');
+    await expect(phrases.first()).toHaveText('Full piece');
+    await phrases.nth(1).click();
+    await expect(phrases.nth(1)).toHaveAttribute('aria-pressed', 'true');
+
+    const tempo = scaffold.locator('.tempo-step').first();
+    await tempo.click();
+    await expect(tempo).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.play-along-tempo output')).toHaveText(/\d+ BPM/);
   });
 
   test('opens a piece with score, tab, chords, hands, and a working transport', async ({

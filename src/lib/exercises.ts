@@ -32,7 +32,6 @@ import {
   type SpelledPitch,
 } from './music';
 import { getLanguage, t } from './i18n';
-import faSkillLabels from '../locales/fa/content/skills.json';
 import type {
   Clef,
   ExerciseKind,
@@ -1037,8 +1036,8 @@ export const EXERCISE_LABELS: Record<ExerciseKind, string> = {
 
 export function exerciseSkillLabel(skill: string): string {
   if (getLanguage() === 'fa') {
-    const translated = faSkillLabels[skill as keyof typeof faSkillLabels];
-    if (translated) return translated;
+    const translated = t(skill);
+    if (translated !== skill) return translated;
   }
   const map: Record<string, string> = {
     'note-reading-treble': 'Treble clef reading',

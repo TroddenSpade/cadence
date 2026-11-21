@@ -1,11 +1,16 @@
-import { ALL_LESSONS, COURSES, LEVELS, type Course } from '../data/curriculum';
+import { CURRICULUM_INDEX } from 'virtual:curriculum-index';
+import type { CourseIndex } from '../data/curriculumIndex';
 import { todayKey, type AppState } from './progress';
 
-export function completedLessonsInCourse(course: Course, state: AppState): number {
+const ALL_LESSONS = CURRICULUM_INDEX.allLessons;
+const COURSES = CURRICULUM_INDEX.courses;
+const LEVELS = CURRICULUM_INDEX.levels;
+
+export function completedLessonsInCourse(course: CourseIndex, state: AppState): number {
   return course.lessons.filter((lesson) => state.lessons[lesson.id]?.completedAt).length;
 }
 
-export function coursePercent(course: Course, state: AppState): number {
+export function coursePercent(course: CourseIndex, state: AppState): number {
   if (!course.lessons.length) return 0;
   return completedLessonsInCourse(course, state) / course.lessons.length;
 }
@@ -19,8 +24,18 @@ export function overallPercent(state: AppState): number {
 }
 
 export function currentLesson(state: AppState) {
+  const placementIndex = state.placement
+    ? ALL_LESSONS.findIndex((lesson) => lesson.id === state.placement?.recommendedLessonId)
+    : -1;
+  const startIndex = Math.max(0, placementIndex);
+  const fromPlacement = ALL_LESSONS.slice(startIndex).find(
+    (lesson) => !state.lessons[lesson.id]?.completedAt && !state.lessons[lesson.id]?.skippedAt,
+  );
   return (
-    ALL_LESSONS.find((lesson) => !state.lessons[lesson.id]?.completedAt) ??
+    fromPlacement ??
+    ALL_LESSONS.find(
+      (lesson) => !state.lessons[lesson.id]?.completedAt && !state.lessons[lesson.id]?.skippedAt,
+    ) ??
     ALL_LESSONS[ALL_LESSONS.length - 1]
   );
 }

@@ -17,6 +17,7 @@ const ROUTES = [
   { path: '/glossary', heading: 'Glossary' },
   { path: '/assignments', heading: 'Assignments & worksheets' },
   { path: '/practice', heading: 'Daily practice', nav: 'Practice' },
+  { path: '/placement', heading: 'Find your starting point' },
   { path: '/trainer', heading: 'Trainer', nav: 'Trainer' },
   { path: '/tools', heading: 'Tools', nav: 'Tools' },
   { path: '/metronome', heading: 'Metronome' },

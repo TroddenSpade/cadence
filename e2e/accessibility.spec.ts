@@ -18,6 +18,7 @@ const ROUTES = [
   '/glossary',
   '/assignments',
   '/practice',
+  '/placement',
   '/trainer',
   '/tools',
   '/metronome',

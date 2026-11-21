@@ -1,10 +1,18 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import Icon from '../components/Icons';
 import { synth } from '../lib/audio';
 import type { IconName } from '../components/Icons';
-import { ALL_LESSONS, COURSES } from '../data/curriculum';
+import { CURRICULUM_INDEX } from 'virtual:curriculum-index';
 import { levelFromXp, syncStatusLabel, todayKey, useProgress, type InstrumentMode } from '../lib/progress';
-import { isEmailCodeComplete, normalizeEmailCode } from '../lib/otp';
+import { PRACTICE_SESSION_SIZES } from '../lib/practicePlan';
+import {
+  CODE_RESEND_MS,
+  clearPendingCode,
+  isEmailCodeComplete,
+  loadPendingCode,
+  normalizeEmailCode,
+  savePendingCode,
+} from '../lib/otp';
 import type { NoteNaming } from '../lib/music';
 import { LANGUAGES, useI18n } from '../lib/i18n';
 import { instrumentById } from '../lib/tunings';
@@ -122,13 +130,35 @@ function AccountPanel() {
   const { t, formatDate } = useI18n();
   const { configured, status, email, lastSyncedAt, syncError, signIn, verifyEmailCode, signOut, syncNow } =
     useProgress();
-  const [address, setAddress] = useState('');
+  const [initialPending] = useState(() => loadPendingCode());
+  const [address, setAddress] = useState(() => initialPending?.email ?? '');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(() =>
+    initialPending
+      ? t('Check {email} for a 6-digit sign-in code. Enter it below.', { email: initialPending.email })
+      : null,
+  );
   const [code, setCode] = useState('');
   const [codeBusy, setCodeBusy] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
-  const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  const [codeSentTo, setCodeSentTo] = useState<string | null>(() => initialPending?.email ?? null);
+  const [cooldownUntil, setCooldownUntil] = useState(() =>
+    initialPending ? initialPending.sentAt + CODE_RESEND_MS : 0,
+  );
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (cooldownUntil <= Date.now()) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= cooldownUntil) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownUntil]);
+
+  const resendIn = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -140,15 +170,19 @@ function AccountPanel() {
     const result = await signIn(target);
     setBusy(false);
     if (result.ok) {
+      const sentAt = Date.now();
+      savePendingCode(target, sentAt);
       setCode('');
       setCodeSentTo(target);
+      setNow(sentAt);
+      setCooldownUntil(sentAt + CODE_RESEND_MS);
       setNotice(
         t('Check {email} for a 6-digit sign-in code. Enter it below.', {
           email: target,
         }),
       );
     } else {
-      setNotice(result.error ?? t('Could not send the link.'));
+      setNotice(t(result.error ?? 'Could not send the code. Check your connection and try again.'));
     }
   };
 
@@ -160,11 +194,11 @@ function AccountPanel() {
     const result = await verifyEmailCode(codeSentTo, code);
     setCodeBusy(false);
     if (!result.ok) {
-      setCodeError(
-        t(result.error ?? 'That code is incorrect or has expired. Request a new one.'),
-      );
+      setCodeError(t(result.error ?? 'That code is incorrect or has expired. Request a new one.'));
       return;
     }
+    clearPendingCode();
+    setCooldownUntil(0);
     setCode('');
     setNotice(null);
     setCodeSentTo(null);
@@ -220,7 +254,13 @@ function AccountPanel() {
             >
               <Icon name="refresh" size={14} /> {t('Sync now')}
             </button>
-            <button className="button ghost small" onClick={() => void signOut()}>
+            <button
+              className="button ghost small"
+              onClick={() => {
+                clearPendingCode();
+                void signOut();
+              }}
+            >
               {t('Sign out')}
             </button>
           </div>
@@ -252,8 +292,12 @@ function AccountPanel() {
                 value={address}
                 onChange={(event) => setAddress(event.target.value)}
               />
-              <button className="button primary small" type="submit" disabled={busy}>
-                {busy ? t('Sending…') : t('Email me a code')}
+              <button className="button primary small" type="submit" disabled={busy || resendIn > 0}>
+                {resendIn > 0
+                  ? t('Resend in {seconds}s', { seconds: resendIn })
+                  : busy
+                    ? t('Sending…')
+                    : t('Email me a code')}
               </button>
             </div>
             {notice && <p className="sync-notice">{notice}</p>}
@@ -577,6 +621,23 @@ export default function Settings() {
               </button>
             ))}
           </div>
+          <div className="practice-size-setting">
+            <span className="eyebrow">{t('Practice session size')}</span>
+            <p className="settings-note">
+              {t('Used for the estimated length and question count of each practice session.')}
+            </p>
+            <div className="session-size-options practice-size-options">
+              {PRACTICE_SESSION_SIZES.map((size) => (
+                <button
+                  key={size}
+                  className={state.settings.practiceSessionSize === size ? 'active' : ''}
+                  onClick={() => updateSettings({ practiceSessionSize: size })}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="setting-rows">
             <div className="setting-row static">
               <span>
@@ -615,8 +676,8 @@ export default function Settings() {
               <Icon name="piano" size={18} />
               <span>
                 {t('{courses} courses · {lessons} lessons · piano & guitar', {
-                  courses: COURSES.length,
-                  lessons: ALL_LESSONS.length,
+                  courses: CURRICULUM_INDEX.courses.length,
+                  lessons: CURRICULUM_INDEX.allLessons.length,
                 })}
               </span>
             </div>

@@ -5,7 +5,9 @@ import {
   STYLE_PATH_MAP,
   STYLE_PATHS,
   pathLessonIds,
+  stylePathCheckpointKey,
   stylePathProgress,
+  stylePathStepKey,
   type StylePathStep,
 } from './stylePaths';
 import { ANALYSIS_MAP } from '../lib/analysis';
@@ -46,21 +48,59 @@ describe('style paths', () => {
     }
   });
 
-  it('counts only lesson steps toward progress', () => {
+  it('points each path at its own vocabulary, listening list, and checkpoint', () => {
     for (const path of STYLE_PATHS) {
-      const ids = pathLessonIds(path);
-      expect(ids.length).toBeGreaterThan(0);
-      expect(ids.length).toBe(
-        path.steps.filter((step) => step.kind === 'lesson').length,
-      );
+      expect(path.vocabulary.length).toBeGreaterThanOrEqual(3);
+      expect(path.listening.length).toBeGreaterThanOrEqual(3);
+      expect(path.checkpoint.title.length).toBeGreaterThan(0);
+      expect(path.checkpoint.description.length).toBeGreaterThan(0);
+      expect(path.checkpoint.route.startsWith('/')).toBe(true);
+    }
+    expect(new Set(STYLE_PATHS.map((path) => path.listening[0].title)).size).toBe(STYLE_PATHS.length);
+  });
 
-      const empty = stylePathProgress(path, {});
-      expect(empty).toEqual({ done: 0, total: ids.length });
+  it('counts every step type and the checkpoint toward path progress', () => {
+    for (const path of STYLE_PATHS) {
+      const lessonIds = pathLessonIds(path);
+      expect(lessonIds.length).toBeGreaterThan(0);
+
+      const empty = stylePathProgress(path, { lessons: {}, pathSteps: {} });
+      expect(empty).toEqual({
+        done: 0,
+        total: path.steps.length + 1,
+        stepsDone: 0,
+        checkpointDone: false,
+      });
 
       const lessons = Object.fromEntries(
-        ids.map((id, index) => [id, index === 0 ? { completedAt: Date.now() } : {}]),
+        lessonIds.map((id) => [id, { completedAt: Date.now() }]),
       );
-      expect(stylePathProgress(path, lessons)).toEqual({ done: 1, total: ids.length });
+      const pathSteps = Object.fromEntries(
+        path.steps
+          .filter((step) => step.kind !== 'lesson')
+          .map((step) => [stylePathStepKey(path.id, step), Date.now()]),
+      );
+      const allSteps = stylePathProgress(path, { lessons, pathSteps });
+      expect(allSteps.stepsDone).toBe(path.steps.length);
+      expect(allSteps.checkpointDone).toBe(false);
+      expect(allSteps.done).toBe(path.steps.length);
+
+      const complete = stylePathProgress(path, {
+        lessons,
+        pathSteps: {
+          ...pathSteps,
+          [stylePathCheckpointKey(path.id)]: Date.now(),
+        },
+      });
+      expect(complete.checkpointDone).toBe(true);
+      expect(complete.done).toBe(complete.total);
+    }
+  });
+
+  it('gives each path step a stable, unique key', () => {
+    for (const path of STYLE_PATHS) {
+      const keys = path.steps.map((step) => stylePathStepKey(path.id, step));
+      expect(new Set(keys).size).toBe(keys.length);
     }
   });
 

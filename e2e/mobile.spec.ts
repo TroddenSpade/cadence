@@ -16,6 +16,7 @@ const ROUTES = [
   '/glossary',
   '/assignments',
   '/practice',
+  '/placement',
   '/trainer',
   '/tools',
   '/metronome',
@@ -157,13 +158,21 @@ baseTest.describe('mobile first visit', () => {
     const prompt = page.locator('.install-prompt');
     await expect(prompt).toBeVisible();
 
+    await expect
+      .poll(async () => {
+        const dock = await page.locator('.metronome-dock').boundingBox();
+        const card = await prompt.boundingBox();
+        if (!dock || !card) return -Infinity;
+        return card.y - (dock.y + dock.height);
+      }, { message: 'install card should sit above the metronome dock' })
+      .toBeGreaterThanOrEqual(0);
+
     const dockBox = await page.locator('.metronome-dock').boundingBox();
     const promptBox = await prompt.boundingBox();
     expect(dockBox).not.toBeNull();
     expect(promptBox).not.toBeNull();
 
     const gap = promptBox!.y - (dockBox!.y + dockBox!.height);
-    expect(gap, 'install card should hug the metronome dock').toBeGreaterThanOrEqual(0);
     expect(gap, 'install card should hug the metronome dock').toBeLessThanOrEqual(24);
   });
 });

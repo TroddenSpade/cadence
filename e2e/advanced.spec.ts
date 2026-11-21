@@ -49,7 +49,7 @@ test.describe('style paths', () => {
     await expect(page.locator('main h1')).toHaveText('The pop path');
     await expect(page.locator('.path-step')).toHaveCount(9);
 
-    const loopLink = page.locator('a[href="/loops?style=pop&key=0"]');
+    const loopLink = page.locator('.path-step-open[href="/loops?style=pop&key=0"]');
     await expect(loopLink).toBeVisible();
     await loopLink.click();
     await expect(page).toHaveURL(/\/loops\?style=pop&key=0$/);
@@ -73,6 +73,27 @@ test.describe('style paths', () => {
       '/lesson/major-scale',
     );
     await expect(page.getByRole('link', { name: 'Start the path' })).toBeVisible();
+  });
+
+  test('tracks non-lesson steps, checkpoints, and the dashboard continuation', async ({ page }) => {
+    await openRoute(page, '/paths/pop');
+
+    await expect(page.locator('.path-stat')).toContainText('0 / 10');
+    const stepCheck = page.locator('.path-step-check').first();
+    await stepCheck.click();
+    await expect(stepCheck).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.path-stat')).toContainText('1 / 10');
+
+    const checkpoint = page.locator('.path-checkpoint');
+    await expect(checkpoint).not.toHaveClass(/completed/);
+    await checkpoint.getByRole('button', { name: 'Mark checkpoint complete' }).click();
+    await expect(checkpoint).toHaveClass(/completed/);
+    await expect(page.locator('.path-stat')).toContainText('2 / 10');
+
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const continuation = page.locator('.path-continue');
+    await expect(continuation).toContainText('Continue The pop path');
+    await expect(continuation.getByRole('link', { name: 'Continue this path' })).toBeVisible();
   });
 });
 

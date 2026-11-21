@@ -7,7 +7,12 @@ import MelodyScore from '../components/MelodyScore';
 import PlayAlongControls from '../components/PlayAlongControls';
 import PracticeRecorder from '../components/PracticeRecorder';
 import Tablature from '../components/Tablature';
-import { REPERTOIRE_LEVELS, REPERTOIRE_MAP, type RepertoirePiece } from '../data/repertoire';
+import {
+  REPERTOIRE_LEVELS,
+  REPERTOIRE_MAP,
+  repertoirePracticePlan,
+  type RepertoirePiece,
+} from '../data/repertoire';
 import { useCurriculum } from '../data/i18n';
 import { useI18n } from '../lib/i18n';
 import { LETTER_SEMITONES, type Letter } from '../lib/music';
@@ -67,6 +72,20 @@ function mergePatterns(first: PlayAlongPattern, second: PlayAlongPattern): PlayA
   };
 }
 
+function slicePattern(
+  pattern: PlayAlongPattern,
+  startBeat: number,
+  endBeat: number,
+): PlayAlongPattern {
+  return {
+    events: pattern.events
+      .filter((event) => event.beat >= startBeat && event.beat < endBeat)
+      .map((event) => ({ ...event, beat: event.beat - startBeat })),
+    totalBeats: endBeat - startBeat,
+    beatsPerBar: pattern.beatsPerBar,
+  };
+}
+
 export default function RepertoirePiecePage() {
   const { pieceId } = useParams<{ pieceId: string }>();
   const piece = pieceId ? REPERTOIRE_MAP[pieceId] : undefined;
@@ -74,6 +93,7 @@ export default function RepertoirePiecePage() {
   const { lessonMap } = useCurriculum();
   const { settings } = useProgress();
   const [hand, setHand] = useState<Hand>('right');
+  const [phraseIndex, setPhraseIndex] = useState<number | null>(null);
 
   if (!piece) {
     return (
@@ -94,11 +114,21 @@ export default function RepertoirePiecePage() {
 
   const right = useMemo(() => melodyPattern(piece), [piece]);
   const left = useMemo(() => leftHandPattern(piece), [piece]);
-  const pattern = useMemo(() => {
+  const plan = useMemo(() => repertoirePracticePlan(piece), [piece]);
+  const combinedPattern = useMemo(() => {
     if (hand === 'left') return left;
     if (hand === 'both') return mergePatterns(right, left);
     return right;
   }, [hand, left, right]);
+  const activePhrase = phraseIndex === null ? null : plan.phrases[phraseIndex];
+  const pattern = useMemo(() => {
+    if (!activePhrase) return combinedPattern;
+    return slicePattern(
+      combinedPattern,
+      (activePhrase.startBar - 1) * piece.beatsPerBar,
+      activePhrase.endBar * piece.beatsPerBar,
+    );
+  }, [activePhrase, combinedPattern, piece.beatsPerBar]);
 
   const controls = usePlayAlong(pattern, {
     bpm: piece.bpm,
@@ -106,6 +136,15 @@ export default function RepertoirePiecePage() {
     loop: true,
     click: true,
   });
+  const scoreBeat =
+    activePhrase && controls.beat >= 0
+      ? controls.beat + (activePhrase.startBar - 1) * piece.beatsPerBar
+      : controls.beat;
+
+  const choosePhrase = (index: number | null) => {
+    controls.stop();
+    setPhraseIndex(index);
+  };
 
   const tuning = useMemo(
     () => [...tuningById('guitar', settings.guitarTuning).strings].reverse().map((string) => string.midi),
@@ -202,6 +241,38 @@ export default function RepertoirePiecePage() {
         )}
       </header>
 
+      <section className="panel repertoire-difficulty">
+        <div className="repertoire-difficulty-head">
+          <div>
+            <span className="eyebrow">{t('Difficulty')}</span>
+            <h2>{t('What this piece asks')}</h2>
+          </div>
+          <span className="topic-chip">{t(piece.role === 'solo' ? 'Solo' : piece.role === 'accompaniment' ? 'Accompaniment' : 'Ensemble')}</span>
+        </div>
+        <div className="repertoire-meta-grid">
+          <div>
+            <span>{t('Hands')}</span>
+            <strong>{t(piece.difficulty.hands === 'together' ? 'Together' : 'Separate first')}</strong>
+          </div>
+          <div>
+            <span>{t('Position shifts')}</span>
+            <strong>{piece.difficulty.positionShifts}</strong>
+          </div>
+          <div>
+            <span>{t('Tempo target')}</span>
+            <strong>{t('{bpm} BPM', { bpm: piece.difficulty.tempoTarget })}</strong>
+          </div>
+          <div>
+            <span>{t('Key')}</span>
+            <strong>{piece.keyLabel}</strong>
+          </div>
+          <div>
+            <span>{t('Rhythm challenges')}</span>
+            <strong>{piece.difficulty.rhythmChallenges.map((challenge) => t(challenge)).join(' · ')}</strong>
+          </div>
+        </div>
+      </section>
+
       <section className="panel repertoire-practice">
         <div className="repertoire-practice-head">
           <div>
@@ -234,14 +305,14 @@ export default function RepertoirePiecePage() {
               time={piece.time}
               keySig={piece.keySig}
               preferFlats={piece.preferFlats}
-              activeBeat={controls.beat}
+              activeBeat={scoreBeat}
               className="repertoire-score"
             />
             <Tablature
               notes={tabNotes}
               beatsPerBar={piece.beatsPerBar}
               tuning={tuning}
-              activeBeat={controls.beat}
+              activeBeat={scoreBeat}
               className="repertoire-tab"
             />
           </>
@@ -292,20 +363,63 @@ export default function RepertoirePiecePage() {
       <section className="panel repertoire-plan">
         <div className="panel-head">
           <div>
-            <span className="eyebrow">{t('Practice plan')}</span>
-            <h2>{t('Five focused passes')}</h2>
+            <span className="eyebrow">{t('Practice scaffold')}</span>
+            <h2>{t('Build it in layers')}</h2>
           </div>
         </div>
-        <ol>
-          <li>{t('Count one full bar in, then play only the first phrase at half tempo.')}</li>
-          <li>{t('Loop the harder two bars until the fingering is automatic.')}</li>
-          <li>{t('Play the right hand alone, then the left hand alone.')}</li>
-          <li>{t('Join the hands and keep the pulse even, even if a note slips.')}</li>
-          <li>{t('Raise the tempo only after three clean passes in a row.')}</li>
-        </ol>
+        <div className="practice-scaffold">
+          <div className="scaffold-row">
+            <span className="eyebrow">{t('1 · Phrase loop')}</span>
+            <div className="phrase-buttons">
+              <button
+                type="button"
+                className={`phrase-button ${phraseIndex === null ? 'active' : ''}`}
+                aria-pressed={phraseIndex === null}
+                onClick={() => choosePhrase(null)}
+              >
+                {t('Full piece')}
+              </button>
+              {plan.phrases.map((phrase, index) => (
+                <button
+                  key={`${phrase.startBar}-${phrase.endBar}`}
+                  type="button"
+                  className={`phrase-button ${phraseIndex === index ? 'active' : ''}`}
+                  aria-pressed={phraseIndex === index}
+                  onClick={() => choosePhrase(index)}
+                >
+                  {t('Bars {from}–{to}', { from: phrase.startBar, to: phrase.endBar })}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="scaffold-row">
+            <span className="eyebrow">{t('2 · Hands separate')}</span>
+            <p>{t('Right hand alone, then left hand alone, then both together.')}</p>
+          </div>
+          <div className="scaffold-row">
+            <span className="eyebrow">{t('3 · Tempo ladder')}</span>
+            <div className="tempo-ladder">
+              {plan.tempoLadder.map((tempo) => (
+                <button
+                  key={tempo}
+                  type="button"
+                  className={`tempo-step ${controls.bpm === tempo ? 'active' : ''}`}
+                  aria-pressed={controls.bpm === tempo}
+                  onClick={() => controls.setBpm(tempo)}
+                >
+                  {t('{bpm} BPM', { bpm: tempo })}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="scaffold-row">
+            <span className="eyebrow">{t('4 · Recording checkpoint')}</span>
+            <p>{t(plan.recordingPrompt, { bpm: piece.bpm })}</p>
+          </div>
+        </div>
       </section>
 
-      <PracticeRecorder label={t('Record this piece')} />
+      <PracticeRecorder label={t('Record the checkpoint')} />
     </div>
   );
 }

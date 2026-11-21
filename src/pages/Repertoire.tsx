@@ -30,14 +30,14 @@ export default function Repertoire() {
           <h1>{t('Graded repertoire')}</h1>
           <p>
             {t(
-              'Short public-domain pieces, each linked to the lesson that prepares it. Read the score, follow the tab, and practise with a tempo, count-in, loop, and click.',
+              'Short public-domain pieces and original etudes, each linked to the lesson that prepares it. Read the score, follow the tab, and practise with phrase loops, a tempo ladder, hands separate, and a recording checkpoint.',
             )}
           </p>
         </div>
         <div className="header-stat">
           <span>{t('Pieces')}</span>
           <strong>{REPERTOIRE.length}</strong>
-          <small>{t('Beginner to early intermediate')}</small>
+          <small>{t('Five graded levels')}</small>
         </div>
       </header>
 

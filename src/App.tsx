@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import CadenceMark from './components/CadenceMark';
 import Icon, { type IconName } from './components/Icons';
 import InstallPrompt from './components/InstallPrompt';
 import LanguageModal from './components/LanguageModal';
@@ -31,6 +32,7 @@ const Paths = lazy(() => import('./pages/Paths'));
 const StylePathPage = lazy(() => import('./pages/StylePath'));
 const Glossary = lazy(() => import('./pages/Glossary'));
 const Worksheets = lazy(() => import('./pages/Worksheets'));
+const Placement = lazy(() => import('./pages/Placement'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Tools = lazy(() => import('./pages/Tools'));
 const Trainer = lazy(() => import('./pages/Trainer'));
@@ -98,7 +100,7 @@ function Sidebar() {
     <aside className="sidebar">
       <NavLink to="/" className="brand">
         <span className="brand-mark">
-          <Icon name="music" size={24} />
+          <CadenceMark size={24} />
         </span>
         <span className="brand-copy">
           <strong>{t('Cadence')}</strong>
@@ -153,7 +155,7 @@ function MobileHeader() {
     <header className="mobile-header">
       <NavLink to="/" className="brand compact">
         <span className="brand-mark">
-          <Icon name="music" size={20} />
+          <CadenceMark size={20} />
         </span>
         <span className="brand-copy">
           <strong>{t('Cadence')}</strong>
@@ -235,6 +237,7 @@ function Shell() {
             <Route path="/paths/:pathId" element={<StylePathPage />} />
             <Route path="/glossary" element={<Glossary />} />
             <Route path="/assignments" element={<Worksheets />} />
+            <Route path="/placement" element={<Placement />} />
             <Route path="/practice" element={<Practice />} />
             <Route path="/trainer" element={<Trainer />} />
             <Route path="/tools" element={<Tools />} />

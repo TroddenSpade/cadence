@@ -9,6 +9,7 @@ import { faMetronome } from './metronome';
 import { faMusicTerms } from './music';
 import { faPractice } from './practice';
 import { faSettings } from './settings';
+import { faPlacement } from './placement';
 import { faTools } from './tools';
 import { faTrainer } from './trainer';
 import { faTuner } from './tuner';
@@ -46,6 +47,7 @@ const modules: Array<[string, Record<string, string>]> = [
   ['music', faMusicTerms],
   ['practice', faPractice],
   ['settings', faSettings],
+  ['placement', faPlacement],
   ['tools', faTools],
   ['trainer', faTrainer],
   ['tuner', faTuner],

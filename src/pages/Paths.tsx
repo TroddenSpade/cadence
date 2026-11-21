@@ -37,7 +37,7 @@ export default function Paths() {
 
       <div className="paths-grid">
         {STYLE_PATHS.map((path) => {
-          const progress = stylePathProgress(path, state.lessons);
+          const progress = stylePathProgress(path, state);
           const percent = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
           return (
             <Link key={path.id} to={`/paths/${path.id}`} className="path-card">
@@ -52,7 +52,7 @@ export default function Paths() {
                   <div className="progress-fill" style={{ width: `${percent}%` }} />
                 </div>
                 <small>
-                  {t('{done} of {total} lessons', { done: progress.done, total: progress.total })}
+                  {t('{done} of {total} steps', { done: progress.done, total: progress.total })}
                 </small>
               </div>
               <span className="path-card-open">
@@ -73,7 +73,7 @@ export default function Paths() {
         </div>
         <p>
           {t(
-            'A path is a recommendation, not a lock. Lessons mark themselves complete as you finish them, and every piece and loop can be opened on its own. Follow the order until a step feels easy, then jump ahead.',
+            'Lessons mark themselves complete as you finish them. Pieces, loops, analysis tasks, and room visits are marked done from the path. Follow the order until a step feels easy, then jump ahead.',
           )}
         </p>
         <div className="loop-links">

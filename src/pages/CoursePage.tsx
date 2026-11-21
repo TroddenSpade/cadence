@@ -20,7 +20,10 @@ export default function CoursePage() {
   const level = levels.find((item) => item.id === course.level);
   const completed = completedLessonsInCourse(course, state);
   const percent = Math.round(coursePercent(course, state) * 100);
-  const nextIncomplete = course.lessons.find((lesson) => !state.lessons[lesson.id]?.completedAt) ?? course.lessons[0];
+  const nextIncomplete =
+    course.lessons.find(
+      (lesson) => !state.lessons[lesson.id]?.completedAt && !state.lessons[lesson.id]?.skippedAt,
+    ) ?? course.lessons[0];
   const totalMinutes = course.lessons.reduce((sum, lesson) => sum + lesson.minutes, 0);
   const skills = Array.from(new Set(course.lessons.flatMap((lesson) => lesson.exercises.flatMap((exercise) => exercise.skills))));
 
@@ -67,6 +70,9 @@ export default function CoursePage() {
           </div>
         </div>
         <div className="course-hero-action">
+          <Link className="text-link" to="/placement">
+            {t('Placement check')} <Icon name="arrow" size={14} />
+          </Link>
           <div className="course-progress-ring">
             <strong>{percent}%</strong>
             <span>{t('{completed}/{total} complete', { completed, total: course.lessons.length })}</span>
@@ -111,6 +117,9 @@ export default function CoursePage() {
                         </h3>
                         {isNext && <span className="next-chip">{t('Up next')}</span>}
                         {progress?.completedAt && <span className="done-chip">{t('Done')}</span>}
+                        {!progress?.completedAt && progress?.skippedAt && (
+                          <span className="known-chip">{t('Known')}</span>
+                        )}
                       </div>
                       <p>
                         <NoteText text={lesson.summary} />

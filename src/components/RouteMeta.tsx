@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { REPERTOIRE_MAP } from '../data/repertoire';
 import { STYLE_PATH_MAP } from '../data/stylePaths';
-import { useCurriculum } from '../data/i18n';
+import { useCurriculumIndex } from '../data/curriculumIndex';
 import { useI18n } from '../lib/i18n';
 
 type RouteInfo = {
@@ -23,6 +23,7 @@ const STATIC_TITLES: Record<string, string> = {
   '/glossary': 'Glossary',
   '/assignments': 'Assignments & worksheets',
   '/practice': 'Daily practice',
+  '/placement': 'Placement check',
   '/trainer': 'Trainer',
   '/tools': 'Tools',
   '/metronome': 'Metronome',
@@ -56,7 +57,7 @@ export default function RouteMeta() {
   const { pathname: rawPathname } = useLocation();
   const pathname = rawPathname.replace(/\/+$/, '') || '/';
   const { t, language } = useI18n();
-  const { courses, courseMap, lessonMap } = useCurriculum();
+  const { courses, courseMap, lessonMap } = useCurriculumIndex();
 
   useEffect(() => {
     let info: RouteInfo = {
@@ -103,6 +104,9 @@ export default function RouteMeta() {
         ),
         '/practice': t(
           'A daily mix of reading, listening, and instrument questions, scheduled by spaced review.',
+        ),
+        '/placement': t(
+          'A short optional diagnostic across reading, rhythm, intervals, chords, and ear training that recommends where to begin.',
         ),
         '/trainer': t(
           'Build a custom drill by topic and difficulty, from note reading to progressions and melody dictation.',

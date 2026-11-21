@@ -72,6 +72,61 @@ test.describe('daily practice', () => {
     await expect(page.locator('.practice-toast')).toHaveCount(0);
   });
 
+  test('switches practice modes and remembers session length', async ({ page }) => {
+    await openRoute(page, '/practice');
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('cadence.progress.v1')!);
+      const now = Date.now();
+      raw.skills = {
+        'note-reading-treble': {
+          id: 'note-reading-treble',
+          strength: 0.3,
+          reviews: 2,
+          streak: 1,
+          lastSeen: now,
+          dueAt: now + 86_400_000,
+        },
+        'interval-ear-basic': {
+          id: 'interval-ear-basic',
+          strength: 0.42,
+          reviews: 2,
+          streak: 1,
+          lastSeen: now,
+          dueAt: now + 86_400_000,
+        },
+        'rhythm-count-basic': {
+          id: 'rhythm-count-basic',
+          strength: 0.55,
+          reviews: 2,
+          streak: 1,
+          lastSeen: now,
+          dueAt: now + 86_400_000,
+        },
+      };
+      raw.lessons = {
+        'treble-clef-reading': { completedAt: now, bestScore: 0.8, attempts: 1 },
+      };
+      localStorage.setItem('cadence.progress.v1', JSON.stringify(raw));
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+
+    await expect(page.locator('.practice-mode')).toHaveCount(5);
+    await page.locator('.session-size-options').getByRole('button', { name: '10', exact: true }).click();
+    await page.locator('.practice-mode').filter({ hasText: 'Weakest skills' }).click();
+    await expect(page.locator('.practice-estimate')).toContainText('10 questions');
+    await expect(page.getByRole('button', { name: 'Begin 10-question session' })).toBeVisible();
+
+    await page.locator('.practice-mode').filter({ hasText: 'Due review' }).click();
+    await expect(page.locator('.starter-callout')).toContainText('No skills match this mode yet');
+    await expect(page.locator('.practice-start .button')).toBeDisabled();
+
+    await page.locator('.practice-mode').filter({ hasText: 'New material' }).click();
+    await expect(page.getByRole('button', { name: /Begin \d+-question session/ })).toBeEnabled();
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator('.session-size-options button.active')).toHaveText('10');
+  });
+
   test('retrying a finished session starts a fresh set of questions', async ({ page }) => {
     await openRoute(page, '/practice');
     await page.getByRole('button', { name: 'Begin 12-question session' }).click();

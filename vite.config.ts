@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { COURSES } from './src/data/curriculum';
+import { ALL_LESSONS, COURSES, LEVELS } from './src/data/curriculum';
 import { REPERTOIRE } from './src/data/repertoire';
 import { STYLE_PATHS } from './src/data/stylePaths';
 
@@ -75,6 +75,11 @@ const STATIC_PAGES: Record<string, { title: string; description: string }> = {
     title: 'Daily practice — Cadence',
     description:
       'A daily mix of reading, listening, and instrument questions, scheduled by spaced review.',
+  },
+  '/placement': {
+    title: 'Placement check — Cadence',
+    description:
+      'A short optional diagnostic across reading, rhythm, intervals, chords, and ear training that recommends where to begin.',
   },
   '/trainer': {
     title: 'Trainer — Cadence',
@@ -182,6 +187,54 @@ function renderRouteHtml(
   return html;
 }
 
+/**
+ * The full curriculum is several hundred kilobytes of lesson bodies, guides,
+ * exercises, and demos. Eager pages only need titles, summaries, and lesson
+ * order, so expose a lightweight index as a virtual module and keep the full
+ * data behind the lazy lesson/course routes.
+ */
+function curriculumIndex(): Plugin {
+  const virtualId = 'virtual:curriculum-index';
+  const resolvedId = `\0${virtualId}`;
+  const index = {
+    levels: LEVELS,
+    courses: COURSES.map((course) => ({
+      id: course.id,
+      title: course.title,
+      subtitle: course.subtitle,
+      level: course.level,
+      glyph: course.glyph,
+      color: course.color,
+      lessons: course.lessons.map((lesson) => ({
+        id: lesson.id,
+        title: lesson.title,
+        summary: lesson.summary,
+        minutes: lesson.minutes,
+      })),
+    })),
+    allLessons: ALL_LESSONS.map((lesson) => ({
+      id: lesson.id,
+      title: lesson.title,
+      summary: lesson.summary,
+      minutes: lesson.minutes,
+      courseId: lesson.courseId,
+      courseTitle: lesson.courseTitle,
+      level: lesson.level,
+    })),
+  };
+
+  return {
+    name: 'cadence-curriculum-index',
+    resolveId(id) {
+      return id === virtualId ? resolvedId : null;
+    },
+    load(id) {
+      if (id !== resolvedId) return null;
+      return `export const CURRICULUM_INDEX = ${JSON.stringify(index)};`;
+    },
+  };
+}
+
 /** Emit a sitemap, robots.txt, and a static HTML shell for every route. */
 function seoFiles(): Plugin {
   const paths = [
@@ -271,6 +324,7 @@ export default defineConfig({
   base,
   plugins: [
     react(),
+    curriculumIndex(),
     seoFiles(),
     previewRouteShells(),
     VitePWA({
@@ -300,14 +354,60 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['index.html', '**/*.{js,css,svg,png,ttf,woff2}'],
+        globPatterns: [
+          'index.html',
+          'assets/index-*.js',
+          'assets/index-*.css',
+          'assets/audio-*.js',
+          'favicon.svg',
+          'icons/**/*.png',
+          'fonts/NotoMusic-Regular.ttf',
+        ],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/api/],
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/.*\.(?:js|css)$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'cadence-route-assets',
+              expiration: { maxEntries: 60, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+          {
+            urlPattern: /\/fonts\/.*\.(?:woff2|ttf)$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'cadence-fonts',
+              expiration: { maxEntries: 10, maxAgeSeconds: 365 * 24 * 60 * 60 },
+            },
+          },
+        ],
       },
     }),
   ],
   build: {
     target: 'es2020',
-    chunkSizeWarningLimit: 1200,
+    chunkSizeWarningLimit: 800,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/node_modules/@supabase/')) return 'vendor-supabase';
+          if (id.includes('/src/locales/fa/') && !id.endsWith('/content/skills.json')) {
+            return 'locale-fa';
+          }
+          if (id.includes('/src/lib/audio.ts')) return 'audio';
+          if (
+            id.includes('/src/data/curriculum.ts') ||
+            id.includes('/src/data/expansion/') ||
+            id.includes('/src/data/guides/') ||
+            id.includes('/src/data/instrumentExamples.ts')
+          ) {
+            return 'curriculum-data';
+          }
+          return undefined;
+        },
+      },
+    },
   },
 });

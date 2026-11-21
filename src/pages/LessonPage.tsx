@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import ExerciseSession from '../components/ExerciseSession';
 import Icon from '../components/Icons';
 import InstrumentSurface from '../components/InstrumentSurface';
@@ -10,8 +10,10 @@ import RhythmDisplay from '../components/RhythmDisplay';
 import RichText from '../components/RichText';
 import Staff from '../components/Staff';
 import { useCurriculum } from '../data/i18n';
+import { prerequisitesFor } from '../data/prerequisites';
+import { transferTaskFor } from '../data/transfer';
 import { synth } from '../lib/audio';
-import { exerciseSkillLabel } from '../lib/exercises';
+import { exerciseSkillLabel, STARTER_SPECS } from '../lib/exercises';
 import { useI18n } from '../lib/i18n';
 import { useProgress } from '../lib/progress';
 import type { SessionResult } from '../lib/types';
@@ -35,12 +37,16 @@ function focusAnchor(id: string, behavior: ScrollBehavior = 'smooth'): void {
 export default function LessonPage() {
   const { lessonId } = useParams();
   const { hash } = useLocation();
+  const navigate = useNavigate();
   const { t } = useI18n();
-  const { lessonMap, courseMap, levels, lessonDemos, nextLesson, previousLesson } = useCurriculum();
-  const { state, settings, finishLesson } = useProgress();
+  const { lessonMap, courseMap, levels, lessonDemos, nextLesson, previousLesson, allLessons } = useCurriculum();
+  const { state, settings, finishLesson, markLessonKnown, markLessonTransfer } = useProgress();
   const [sessionActive, setSessionActive] = useState(false);
   const [sessionKey, setSessionKey] = useState(0);
   const [lastResult, setLastResult] = useState<SessionResult | null>(null);
+  const [warmupOpen, setWarmupOpen] = useState(false);
+  const [warmupResult, setWarmupResult] = useState<SessionResult | null>(null);
+  const [warmupKey, setWarmupKey] = useState(0);
   const sessionRef = useRef<HTMLDivElement | null>(null);
   const lesson = lessonId ? lessonMap[lessonId] : undefined;
 
@@ -73,18 +79,42 @@ export default function LessonPage() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [lesson?.id]);
 
+  useEffect(() => {
+    setWarmupOpen(false);
+    setWarmupResult(null);
+    setWarmupKey((value) => value + 1);
+  }, [lesson?.id]);
+
   if (!lesson) return <NotFound />;
 
   const course = courseMap[lesson.courseId];
   const level = levels.find((item) => item.id === course?.level);
   const progress = state.lessons[lesson.id];
   const isComplete = Boolean(progress?.completedAt);
+  const transferDone = Boolean(progress?.transferDoneAt);
   const lessonIndex = course?.lessons.findIndex((item) => item.id === lesson.id) ?? 0;
   const prev = previousLesson(lesson.id);
   const next = nextLesson(lesson.id);
   const questionCount = lesson.exercises.reduce((sum, exercise) => sum + exercise.count, 0);
   const skillIds = Array.from(new Set(lesson.exercises.flatMap((exercise) => exercise.skills)));
   const instrumentDemos = lessonDemos[lesson.id] ?? [];
+  const prerequisiteIds = prerequisitesFor(lesson.id);
+  const warmupSpecs = (prerequisiteIds.length
+    ? prerequisiteIds.flatMap((id) => lessonMap[id]?.exercises ?? [])
+    : STARTER_SPECS
+  )
+    .slice(0, 3)
+    .map((spec) => ({ ...spec, count: 1 }));
+  const transferTask = transferTaskFor(lesson.id);
+  const placementIndex = state.placement
+    ? allLessons.findIndex((item) => item.id === state.placement?.recommendedLessonId)
+    : -1;
+  const unmetPrerequisites = prerequisitesFor(lesson.id).filter((id) => {
+    const known = state.lessons[id];
+    if (known?.completedAt || known?.skippedAt) return false;
+    const index = allLessons.findIndex((item) => item.id === id);
+    return !(placementIndex >= 0 && index >= 0 && index < placementIndex);
+  });
 
   const playSection = (audio: NonNullable<(typeof lesson.sections)[number]['audio']>) => {
     synth.setTimbre(settings.timbre);
@@ -97,6 +127,17 @@ export default function LessonPage() {
     const passed = result.accuracy >= 0.7;
     finishLesson(lesson.id, result.accuracy, passed);
     setLastResult(result);
+  };
+
+  const handleSkip = () => {
+    const confirmed = window.confirm(
+      t(
+        'Mark this lesson as known and move to the next one? Its skills will be marked as familiar rather than complete.',
+      ),
+    );
+    if (!confirmed) return;
+    markLessonKnown(lesson.id, skillIds);
+    navigate(next ? `/lesson/${next.id}` : '/courses');
   };
 
   const handleDone = () => {
@@ -152,13 +193,113 @@ export default function LessonPage() {
                 {t('Completed · best {percent}%', { percent: Math.round((progress?.bestScore ?? 0) * 100) })}
               </span>
             )}
+            {!isComplete && progress?.skippedAt && (
+              <span className="known-chip">
+                <Icon name="check" size={13} /> {t('Marked as known')}
+              </span>
+            )}
           </div>
+          {!isComplete && !progress?.skippedAt && (
+            <div className="lesson-header-actions">
+              <button className="button ghost small" onClick={handleSkip}>
+                <Icon name="check" size={14} /> {t('I already know this')}
+              </button>
+            </div>
+          )}
         </div>
         <div className="lesson-header-badge">
           <span className="lesson-big-number">{String(lessonIndex + 1).padStart(2, '0')}</span>
           <span>{t('Lesson')}</span>
         </div>
       </header>
+
+      {unmetPrerequisites.length > 0 && (
+        <section className="panel lesson-prereq-warning" role="status">
+          <span className="lesson-prereq-icon">
+            <Icon name="target" size={20} />
+          </span>
+          <div>
+            <strong>{t('Before this lesson')}</strong>
+            <p>{t('This lesson builds on material that is not marked as familiar yet.')}</p>
+            <div className="lesson-prereq-links">
+              {unmetPrerequisites.map((id) => {
+                const prerequisite = lessonMap[id];
+                if (!prerequisite) return null;
+                return (
+                  <Link key={id} to={`/lesson/${id}`} className="topic-chip">
+                    <NoteText text={prerequisite.title} />
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className={`panel lesson-warmup ${warmupResult ? 'completed' : ''}`}>
+        <div className="lesson-warmup-head">
+          <div>
+            <span className="eyebrow">
+              {prerequisiteIds.length ? t('Recall warm-up') : t('Readiness check')}
+            </span>
+            <h2>{t('Retrieve before you learn')}</h2>
+            <p>
+              {prerequisiteIds.length
+                ? t('Three quick questions from the lessons this one builds on.')
+                : t('A short readiness check before your first lesson.')}
+            </p>
+          </div>
+          {warmupResult ? (
+            <div className="lesson-warmup-result">
+              <span className="known-chip">
+                <Icon name="check" size={13} /> {t('Warm-up complete')}
+              </span>
+              <small>
+                {t('{correct} of {total} recalled', {
+                  correct: warmupResult.correct,
+                  total: warmupResult.total,
+                })}
+              </small>
+              <button
+                className="button ghost small"
+                onClick={() => {
+                  setWarmupResult(null);
+                  setWarmupKey((value) => value + 1);
+                  setWarmupOpen(true);
+                }}
+              >
+                <Icon name="refresh" size={14} /> {t('Redo warm-up')}
+              </button>
+            </div>
+          ) : (
+            !warmupOpen && (
+              <button className="button secondary small" onClick={() => setWarmupOpen(true)}>
+                <Icon name="play" size={15} /> {t('Start warm-up')}
+              </button>
+            )
+          )}
+        </div>
+        {warmupOpen && !warmupResult && (
+          <div className="session-embed" key={warmupKey}>
+            <ExerciseSession
+              specs={warmupSpecs}
+              title={t('Recall warm-up')}
+              context="warmup"
+              passThreshold={0.1}
+              recordProgress={false}
+              onFinish={(result) => {
+                setWarmupResult(result);
+                setWarmupOpen(false);
+              }}
+              onDone={() => {
+                setWarmupResult(null);
+                setWarmupOpen(false);
+              }}
+              onExit={() => setWarmupOpen(false)}
+            />
+          </div>
+        )}
+      </section>
 
       <div className="lesson-layout">
         <article className="lesson-content panel">
@@ -301,6 +442,23 @@ export default function LessonPage() {
               </div>
             )}
           </div>
+
+          <section className={`panel lesson-transfer ${transferDone ? 'completed' : ''}`}>
+            <div className="lesson-transfer-copy">
+              <span className="eyebrow">{t('Transfer task')}</span>
+              <h2>{t(transferTask.title)}</h2>
+              <p>{t(transferTask.template, { lesson: lesson.title })}</p>
+            </div>
+            {transferDone ? (
+              <span className="known-chip">
+                <Icon name="check" size={13} /> {t('Transfer complete')}
+              </span>
+            ) : (
+              <button className="button secondary small" onClick={() => markLessonTransfer(lesson.id)}>
+                <Icon name="check" size={14} /> {t('Mark transfer complete')}
+              </button>
+            )}
+          </section>
 
           <nav className="lesson-pager" aria-label={t('Lesson navigation')}>
             {prev ? (

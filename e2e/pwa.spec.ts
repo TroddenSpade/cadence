@@ -18,7 +18,7 @@ test.describe('PWA and offline', () => {
     );
 
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0c0d10');
-    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/icons/icon-192.png');
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/icons/apple-touch-icon.png');
   });
 
   test('registers a service worker that serves the app offline', async ({ page, context }) => {
@@ -39,6 +39,14 @@ test.describe('PWA and offline', () => {
     // reload is enough to make the document itself come from the cache.
     await page.reload({ waitUntil: 'networkidle' });
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+    // Route chunks are cached after first use rather than precached with the
+    // shell, so warm the routes this test later opens offline.
+    await page.goto('/courses', { waitUntil: 'networkidle' });
+    await expect(page.locator('main h1')).toHaveText('From first notes to master form.');
+    await page.goto('/lesson/treble-clef-reading', { waitUntil: 'networkidle' });
+    await expect(page.locator('main h1')).toHaveText('Reading the Treble Clef');
+    await page.goto('/', { waitUntil: 'networkidle' });
 
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });

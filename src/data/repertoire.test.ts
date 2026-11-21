@@ -6,6 +6,7 @@ import {
   REPERTOIRE_LEVELS,
   REPERTOIRE_MAP,
   piecesAfterLesson,
+  repertoirePracticePlan,
   type RepertoirePiece,
 } from './repertoire';
 import { STANDARD_GUITAR_TUNING } from '../lib/notation';
@@ -99,5 +100,35 @@ describe('repertoire data', () => {
       'ode-to-joy',
     );
     expect(piecesAfterLesson('not-a-lesson')).toEqual([]);
+  });
+
+  it('offers a graded library across all five levels', () => {
+    expect(REPERTOIRE.length).toBeGreaterThanOrEqual(30);
+    for (const level of REPERTOIRE_LEVELS) {
+      expect(
+        REPERTOIRE.filter((piece) => piece.level === level.id).length,
+        `${level.id} should have several pieces`,
+      ).toBeGreaterThanOrEqual(5);
+    }
+    expect(new Set(REPERTOIRE.map((piece) => piece.role))).toEqual(
+      new Set(['solo', 'accompaniment', 'ensemble']),
+    );
+  });
+
+  it('describes difficulty and generates per-piece practice scaffolding', () => {
+    for (const piece of REPERTOIRE) {
+      expect(piece.difficulty.tempoTarget, piece.id).toBe(piece.bpm);
+      expect(['separate', 'together']).toContain(piece.difficulty.hands);
+      expect(piece.difficulty.positionShifts, piece.id).toBeGreaterThanOrEqual(0);
+      expect(piece.difficulty.rhythmChallenges.length, piece.id).toBeGreaterThan(0);
+
+      const plan = repertoirePracticePlan(piece);
+      expect(plan.totalBars, piece.id).toBeGreaterThan(0);
+      expect(plan.phrases.length, piece.id).toBeGreaterThan(0);
+      expect(plan.phrases.at(-1)?.endBar).toBe(plan.totalBars);
+      expect(plan.tempoLadder.length, piece.id).toBeGreaterThanOrEqual(3);
+      expect(plan.tempoLadder.at(-1)).toBe(piece.bpm);
+      expect(plan.recordingPrompt).toContain('{bpm}');
+    }
   });
 });

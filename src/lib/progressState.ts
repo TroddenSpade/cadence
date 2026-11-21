@@ -1,6 +1,8 @@
 import type { Timbre } from './audio';
 import { clamp, type NoteNaming } from './music';
 import { instrumentById } from './tunings';
+import type { PlacementAreaId, PlacementResult } from './placement';
+import type { StylePathId } from '../data/stylePaths';
 
 export type InstrumentMode = 'piano' | 'guitar' | 'both';
 
@@ -13,11 +15,16 @@ export interface Settings {
   noteNaming: NoteNaming;
   autoPlay: boolean;
   dailyGoal: number;
+  practiceSessionSize: number;
   sound: boolean;
 }
 
 export interface LessonProgress {
   completedAt?: number;
+  /** Lesson was explicitly skipped as already known, without counting as complete. */
+  skippedAt?: number;
+  /** The lesson's transfer task was completed outside the multiple-choice exercises. */
+  transferDoneAt?: number;
   bestScore: number;
   attempts: number;
 }
@@ -60,6 +67,13 @@ export interface AppState {
   dailyByDevice: Record<string, DailyTotals>;
   /** Last time settings changed, used to decide which side wins on merge. */
   settingsUpdatedAt: number;
+  /** Latest placement diagnostic result, if the learner took the optional check. */
+  placement?: PlacementResult;
+  /** Completed style-path steps, keyed by path id and step. */
+  pathSteps: Record<string, number>;
+  /** The style path the learner is currently following, if any. */
+  activePathId?: StylePathId;
+  activePathUpdatedAt?: number;
   /** Timestamp of the last "reset progress" action, so resets propagate. */
   resetAt: number;
 }
@@ -78,6 +92,7 @@ export const defaultSettings: Settings = {
   noteNaming: 'both',
   autoPlay: true,
   dailyGoal: 20,
+  practiceSessionSize: 20,
   sound: true,
 };
 
@@ -116,6 +131,7 @@ export function createDefaultState(): AppState {
     xpByDevice: {},
     dailyByDevice: {},
     settingsUpdatedAt: 0,
+    pathSteps: {},
     resetAt: 0,
   };
 }
@@ -237,8 +253,27 @@ function sanitizeSettings(raw: unknown): Settings {
       value.noteNaming === 'letters' || value.noteNaming === 'solfege' ? value.noteNaming : 'both',
     autoPlay: value.autoPlay !== false,
     dailyGoal: Math.round(clamp(asNumber(value.dailyGoal, defaultSettings.dailyGoal), 5, 200)),
+    practiceSessionSize: Math.round(
+      clamp(asNumber(value.practiceSessionSize, defaultSettings.practiceSessionSize), 5, 50),
+    ),
     sound: value.sound !== false,
   };
+}
+
+function sanitizePathSteps(raw: unknown): Record<string, number> {
+  if (!isRecord(raw)) return {};
+  const result: Record<string, number> = {};
+  Object.entries(raw).forEach(([key, value]) => {
+    const completedAt = asNumber(value, Number.NaN);
+    if (Number.isFinite(completedAt) && completedAt > 0) result[key] = completedAt;
+  });
+  return result;
+}
+
+function sanitizeActivePath(raw: unknown): StylePathId | undefined {
+  return raw === 'classical' || raw === 'pop' || raw === 'jazz' || raw === 'blues-folk'
+    ? raw
+    : undefined;
 }
 
 function sanitizeLessons(raw: unknown): Record<string, LessonProgress> {
@@ -248,11 +283,51 @@ function sanitizeLessons(raw: unknown): Record<string, LessonProgress> {
     if (!isRecord(value)) return;
     lessons[id] = {
       completedAt: typeof value.completedAt === 'number' ? value.completedAt : undefined,
+      skippedAt: typeof value.skippedAt === 'number' ? value.skippedAt : undefined,
+      transferDoneAt:
+        typeof value.transferDoneAt === 'number' ? value.transferDoneAt : undefined,
       bestScore: asNumber(value.bestScore),
       attempts: asNumber(value.attempts),
     };
   });
   return lessons;
+}
+
+function sanitizePlacement(raw: unknown): PlacementResult | undefined {
+  if (!isRecord(raw)) return undefined;
+  if (
+    typeof raw.completedAt !== 'number' ||
+    typeof raw.recommendedLessonId !== 'string' ||
+    typeof raw.level !== 'string'
+  ) {
+    return undefined;
+  }
+  const level = ['foundations', 'beginner', 'intermediate', 'advanced', 'master'].includes(raw.level)
+    ? (raw.level as PlacementResult['level'])
+    : 'foundations';
+  const rawScores = isRecord(raw.scores) ? raw.scores : {};
+  const scores = {
+    reading: { correct: 0, total: 0 },
+    rhythm: { correct: 0, total: 0 },
+    intervals: { correct: 0, total: 0 },
+    chords: { correct: 0, total: 0 },
+    ear: { correct: 0, total: 0 },
+  } as Record<PlacementAreaId, { correct: number; total: number }>;
+  for (const area of Object.keys(scores) as PlacementAreaId[]) {
+    const score = rawScores[area];
+    if (!isRecord(score)) continue;
+    scores[area] = {
+      correct: Math.max(0, asNumber(score.correct)),
+      total: Math.max(0, asNumber(score.total)),
+    };
+  }
+  return {
+    completedAt: raw.completedAt,
+    level,
+    recommendedLessonId: raw.recommendedLessonId,
+    overall: clamp(asNumber(raw.overall), 0, 1),
+    scores,
+  };
 }
 
 function sanitizeSkills(raw: unknown): Record<string, SkillProgress> {
@@ -338,6 +413,10 @@ export function normalizeState(raw: unknown, deviceId: string): AppState {
     xpByDevice,
     dailyByDevice,
     settingsUpdatedAt: asNumber(parsed.settingsUpdatedAt),
+    placement: sanitizePlacement(parsed.placement),
+    pathSteps: sanitizePathSteps(parsed.pathSteps),
+    activePathId: sanitizeActivePath(parsed.activePathId),
+    activePathUpdatedAt: asNumber(parsed.activePathUpdatedAt),
     resetAt: asNumber(parsed.resetAt),
   });
 }
@@ -358,6 +437,12 @@ function mergeLessons(
     );
     merged[id] = {
       completedAt: completed.length ? Math.min(...completed) : undefined,
+      skippedAt: [existing.skippedAt, entry.skippedAt]
+        .filter((value): value is number => typeof value === 'number')
+        .reduce<number | undefined>((earliest, value) => (earliest === undefined ? value : Math.min(earliest, value)), undefined),
+      transferDoneAt: [existing.transferDoneAt, entry.transferDoneAt]
+        .filter((value): value is number => typeof value === 'number')
+        .reduce<number | undefined>((earliest, value) => (earliest === undefined ? value : Math.min(earliest, value)), undefined),
       bestScore: Math.max(existing.bestScore, entry.bestScore),
       // Attempts are only merged by maximum: summing would double count every
       // time the same two devices sync again.
@@ -380,6 +465,15 @@ function mergeSkills(
   Object.entries(right).forEach(([id, entry]) => {
     const existing = merged[id];
     merged[id] = existing ? pickSkill(existing, entry) : { ...entry };
+  });
+  return merged;
+}
+
+function mergeEarliestMap(left: Record<string, number>, right: Record<string, number>): Record<string, number> {
+  const merged: Record<string, number> = { ...left };
+  Object.entries(right).forEach(([key, value]) => {
+    const existing = merged[key];
+    merged[key] = existing === undefined ? value : Math.min(existing, value);
   });
   return merged;
 }
@@ -424,12 +518,22 @@ function mergeDaily(
  * - Skills keep the record seen most recently.
  * - XP and daily totals are per device, merged by maximum, then summed.
  */
+function mergePlacement(
+  left: PlacementResult | undefined,
+  right: PlacementResult | undefined,
+): PlacementResult | undefined {
+  if (!left) return right;
+  if (!right) return left;
+  return left.completedAt >= right.completedAt ? left : right;
+}
+
 export function mergeStates(local: AppState, remote: AppState): AppState {
   const resetAt = Math.max(local.resetAt, remote.resetAt);
   const newerReset = local.resetAt === remote.resetAt ? null : local.resetAt > remote.resetAt ? local : remote;
   // Ties go to the remote copy: a device signing in for the first time still
   // has default settings and must not overwrite the account's saved ones.
   const settingsSource = local.settingsUpdatedAt > remote.settingsUpdatedAt ? local : remote;
+  const pathSource = (local.activePathUpdatedAt ?? 0) > (remote.activePathUpdatedAt ?? 0) ? local : remote;
   const left = local;
   const right = remote;
 
@@ -444,6 +548,12 @@ export function mergeStates(local: AppState, remote: AppState): AppState {
     practiceDates: newerReset
       ? newerReset.practiceDates
       : uniqueDates([...left.practiceDates, ...right.practiceDates]).slice(-MAX_PRACTICE_DATES),
+    placement: newerReset ? newerReset.placement : mergePlacement(left.placement, right.placement),
+    pathSteps: newerReset ? newerReset.pathSteps : mergeEarliestMap(left.pathSteps, right.pathSteps),
+    activePathId: newerReset ? newerReset.activePathId : pathSource.activePathId,
+    activePathUpdatedAt: newerReset
+      ? newerReset.activePathUpdatedAt
+      : Math.max(left.activePathUpdatedAt ?? 0, right.activePathUpdatedAt ?? 0),
     lastActive: newerReset
       ? newerReset.lastActive
       : left.lastActive > right.lastActive

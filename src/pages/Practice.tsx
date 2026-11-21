@@ -1,10 +1,17 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ExerciseSession from '../components/ExerciseSession';
 import Icon from '../components/Icons';
 import ProgressRing from '../components/ProgressRing';
 import { STARTER_SPECS, exerciseSkillLabel } from '../lib/exercises';
-import { SKILL_BLUEPRINTS } from '../data/curriculum';
+import { ALL_LESSONS, SKILL_BLUEPRINTS } from '../data/curriculum';
+import {
+  PRACTICE_MODES,
+  PRACTICE_SESSION_SIZES,
+  estimatePracticeMinutes,
+  planPractice,
+  type PracticeMode,
+} from '../lib/practicePlan';
 import { todayCount } from '../lib/courseStats';
 import { useI18n } from '../lib/i18n';
 import { useProgress } from '../lib/progress';
@@ -12,27 +19,41 @@ import type { ExerciseSpec, SessionResult } from '../lib/types';
 
 export default function Practice() {
   const { t, formatDate } = useI18n();
-  const { state, settings, dueSkills } = useProgress();
+  const { state, settings, dueSkills, updateSettings } = useProgress();
   const [started, setStarted] = useState(false);
   const [sessionKey, setSessionKey] = useState(0);
   const [lastResult, setLastResult] = useState<SessionResult | null>(null);
+  const [mode, setMode] = useState<PracticeMode>(() => (dueSkills.length > 0 ? 'due' : 'mixed'));
 
   const learned = Object.values(state.skills);
-  const dueIds = new Set(dueSkills.map((skill) => skill.id));
-  const weak = learned
-    .filter((skill) => !dueIds.has(skill.id))
-    .sort((a, b) => a.strength - b.strength);
-  const candidates = [...dueSkills, ...weak].slice(0, 6);
-  const isStarter = learned.length === 0;
+  const latestLessonSkillIds = useMemo(() => {
+    const latest = Object.entries(state.lessons)
+      .filter(([, progress]) => Boolean(progress.completedAt))
+      .sort((a, b) => (b[1].completedAt ?? 0) - (a[1].completedAt ?? 0))[0];
+    if (!latest) return [];
+    const lesson = ALL_LESSONS.find((candidate) => candidate.id === latest[0]);
+    return lesson
+      ? Array.from(new Set(lesson.exercises.flatMap((exercise) => exercise.skills)))
+      : [];
+  }, [state.lessons]);
 
-  const learnedSpecs: ExerciseSpec[] = candidates.flatMap((skill): ExerciseSpec[] => {
-    const blueprint = SKILL_BLUEPRINTS[skill.id];
-    if (!blueprint) return [];
-    return [{ ...blueprint, count: 2, label: exerciseSkillLabel(skill.id) }];
-  });
-  const specs: ExerciseSpec[] = isStarter || learnedSpecs.length === 0 ? STARTER_SPECS : learnedSpecs;
-
-  const totalQuestions = specs.reduce((sum, spec) => sum + spec.count, 0);
+  const plan = useMemo(
+    () =>
+      planPractice({
+        mode,
+        limit: settings.practiceSessionSize,
+        dueSkills,
+        skills: learned,
+        newSkillIds: latestLessonSkillIds,
+        blueprints: SKILL_BLUEPRINTS,
+        starterSpecs: STARTER_SPECS,
+      }),
+    [mode, settings.practiceSessionSize, dueSkills, learned, latestLessonSkillIds],
+  );
+  const specs: ExerciseSpec[] = plan.specs;
+  const isStarter = plan.source === 'starter';
+  const totalQuestions = plan.totalQuestions;
+  const estimatedMinutes = estimatePracticeMinutes(totalQuestions);
   const today = todayCount(state);
   const goalPercent = Math.min(100, (today / settings.dailyGoal) * 100);
   const dateLabel = formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' });
@@ -92,6 +113,51 @@ export default function Practice() {
         </div>
       </header>
 
+      <section className="panel practice-modes">
+        <div className="practice-modes-head">
+          <div>
+            <span className="eyebrow">{t('Session focus')}</span>
+            <h2>{t('Choose a practice mode')}</h2>
+          </div>
+          <div className="session-size-control">
+            <span>{t('Session length')}</span>
+            <div className="session-size-options">
+              {PRACTICE_SESSION_SIZES.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  className={settings.practiceSessionSize === size ? 'active' : ''}
+                  aria-pressed={settings.practiceSessionSize === size}
+                  onClick={() => updateSettings({ practiceSessionSize: size })}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="practice-mode-grid">
+          {PRACTICE_MODES.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={`practice-mode ${mode === option.id ? 'active' : ''}`}
+              aria-pressed={mode === option.id}
+              onClick={() => setMode(option.id)}
+            >
+              <strong>{t(option.label)}</strong>
+              <span>{t(option.description)}</span>
+            </button>
+          ))}
+        </div>
+        <p className="practice-estimate">
+          {t('Estimated session: {n} questions · about {minutes} min', {
+            n: totalQuestions,
+            minutes: estimatedMinutes,
+          })}
+        </p>
+      </section>
+
       {lastResult && (
         <div className="practice-toast">
           <span className="practice-toast-icon">
@@ -121,13 +187,19 @@ export default function Practice() {
               <h2>
                 {isStarter
                   ? t('Starter session')
-                  : t('{questions} questions across {skills} skills', {
-                      questions: totalQuestions,
-                      skills: specs.length,
-                    })}
+                  : plan.source === 'empty'
+                    ? t('Nothing queued for this mode')
+                    : t('{questions} questions across {skills} skills', {
+                        questions: totalQuestions,
+                        skills: plan.skillIds.length,
+                      })}
               </h2>
             </div>
-            <span className="topic-chip muted">{isStarter ? t('Foundation mix') : t('Adaptive')}</span>
+            <span className="topic-chip muted">
+              {isStarter
+                ? t('Foundation mix')
+                : t(PRACTICE_MODES.find((option) => option.id === mode)?.label ?? 'Mixed test')}
+            </span>
           </div>
 
           {isStarter ? (
@@ -140,6 +212,20 @@ export default function Practice() {
                 <p>
                   {t(
                     'Once you complete a lesson, practice becomes personal: note-reading errors, intervals you miss, and chords you confuse all enter the queue automatically.',
+                  )}
+                </p>
+              </div>
+            </div>
+          ) : plan.source === 'empty' ? (
+            <div className="starter-callout">
+              <div className="starter-callout-icon">
+                <Icon name="refresh" size={22} />
+              </div>
+              <div>
+                <h3>{t('No skills match this mode yet')}</h3>
+                <p>
+                  {t(
+                    'Try another mode. Due review needs overdue skills, New material needs a completed lesson, and Maintenance needs skills you have already mastered.',
                   )}
                 </p>
               </div>
@@ -188,11 +274,16 @@ export default function Practice() {
                 {t(
                   'Piano and guitar are both available for note-finding, chord, and scale questions. Current instrument:',
                 )}{' '}
-                <b>{instrumentLabel}</b>.
+                <b>{instrumentLabel}</b>.{' '}
+                {t('Estimated session: {n} questions · about {minutes} min', {
+                  n: totalQuestions,
+                  minutes: estimatedMinutes,
+                })}
               </p>
             </div>
             <button
               className="button primary large"
+              disabled={totalQuestions === 0}
               onClick={() => {
                 setLastResult(null);
                 setStarted(true);

@@ -25,7 +25,16 @@ import {
   type SkillProgress,
 } from './progressState';
 import { loadSupabase, supabaseConfigured } from './supabase';
-import { isEmailCodeComplete, normalizeEmailCode } from './otp';
+import {
+  AUTH_ERROR_CODE,
+  AUTH_ERROR_SEND,
+  AUTH_ERROR_VERIFY,
+  isEmailCodeComplete,
+  normalizeEmailCode,
+  friendlySignInError,
+} from './otp';
+import type { PlacementResult } from './placement';
+import type { StylePathId } from '../data/stylePaths';
 
 export { todayKey } from './progressState';
 export type {
@@ -67,9 +76,15 @@ interface ProgressApi extends SyncApi {
   state: AppState;
   settings: Settings;
   dueSkills: SkillProgress[];
+  placement: PlacementResult | null;
   updateSettings: (partial: Partial<Settings>) => void;
   recordAnswer: (skillIds: string[], correct: boolean) => void;
   finishLesson: (lessonId: string, score: number, passed: boolean) => void;
+  markLessonKnown: (lessonId: string, skillIds: string[]) => void;
+  markLessonTransfer: (lessonId: string) => void;
+  savePlacement: (result: PlacementResult, seedSkillIds: string[], seedStrength: number) => void;
+  togglePathStep: (pathId: StylePathId, stepKey: string) => void;
+  setActivePath: (pathId: StylePathId) => void;
   resetProgress: () => void;
   resetAll: () => void;
 }
@@ -78,6 +93,29 @@ const REVIEW_INTERVALS = [0.25, 1, 2, 4, 7, 14, 30, 60];
 const DAY = 24 * 60 * 60 * 1000;
 const PUSH_DELAY = 1200;
 const PULL_THROTTLE = 15_000;
+const KNOWN_LESSON_STRENGTH = 0.78;
+const KNOWN_LESSON_REVIEW_DAYS = 7;
+
+function seedSkills(
+  skills: Record<string, SkillProgress>,
+  skillIds: string[],
+  strength: number,
+  now: number,
+): Record<string, SkillProgress> {
+  const next = { ...skills };
+  for (const id of skillIds) {
+    const existing = next[id];
+    next[id] = {
+      id,
+      strength: Math.max(existing?.strength ?? 0, strength),
+      reviews: Math.max(existing?.reviews ?? 0, 1),
+      streak: Math.max(existing?.streak ?? 0, 1),
+      lastSeen: now,
+      dueAt: now + KNOWN_LESSON_REVIEW_DAYS * DAY,
+    };
+  }
+  return next;
+}
 
 const ProgressContext = createContext<ProgressApi | null>(null);
 
@@ -416,6 +454,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
             ...prev.lessons,
             [lessonId]: {
               completedAt: existing?.completedAt ?? (passed ? Date.now() : undefined),
+              skippedAt: existing?.skippedAt,
+              transferDoneAt: existing?.transferDoneAt,
               bestScore: Math.max(existing?.bestScore ?? 0, score),
               attempts: (existing?.attempts ?? 0) + 1,
             },
@@ -429,6 +469,83 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     },
     [deviceId],
   );
+
+  const markLessonKnown = useCallback((lessonId: string, skillIds: string[]) => {
+    setState((prev) => {
+      const now = Date.now();
+      const existing = prev.lessons[lessonId];
+      return finalizeState({
+        ...prev,
+        lessons: {
+          ...prev.lessons,
+          [lessonId]: {
+            completedAt: existing?.completedAt,
+            skippedAt: existing?.skippedAt ?? now,
+            transferDoneAt: existing?.transferDoneAt,
+            bestScore: existing?.bestScore ?? 0,
+            attempts: existing?.attempts ?? 0,
+          },
+        },
+        skills: seedSkills(prev.skills, skillIds, KNOWN_LESSON_STRENGTH, now),
+      });
+    });
+  }, []);
+
+  const markLessonTransfer = useCallback((lessonId: string) => {
+    setState((prev) => {
+      const now = Date.now();
+      const existing = prev.lessons[lessonId];
+      return finalizeState({
+        ...prev,
+        lessons: {
+          ...prev.lessons,
+          [lessonId]: {
+            completedAt: existing?.completedAt,
+            skippedAt: existing?.skippedAt,
+            transferDoneAt: existing?.transferDoneAt ?? now,
+            bestScore: existing?.bestScore ?? 0,
+            attempts: existing?.attempts ?? 0,
+          },
+        },
+      });
+    });
+  }, []);
+
+  const savePlacement = useCallback(
+    (result: PlacementResult, seedSkillIds: string[], seedStrength: number) => {
+      setState((prev) =>
+        finalizeState({
+          ...prev,
+          placement: result,
+          skills: seedSkills(prev.skills, seedSkillIds, seedStrength, result.completedAt),
+        }),
+      );
+    },
+    [],
+  );
+
+  const togglePathStep = useCallback((pathId: StylePathId, stepKey: string) => {
+    setState((prev) => {
+      const now = Date.now();
+      const pathSteps = { ...prev.pathSteps };
+      if (pathSteps[stepKey]) delete pathSteps[stepKey];
+      else pathSteps[stepKey] = now;
+      return finalizeState({
+        ...prev,
+        pathSteps,
+        activePathId: pathId,
+        activePathUpdatedAt: now,
+      });
+    });
+  }, []);
+
+  const setActivePath = useCallback((pathId: StylePathId) => {
+    setState((prev) =>
+      prev.activePathId === pathId && prev.activePathUpdatedAt
+        ? prev
+        : finalizeState({ ...prev, activePathId: pathId, activePathUpdatedAt: Date.now() }),
+    );
+  }, []);
 
   const resetProgress = useCallback(() => {
     setState((prev) =>
@@ -467,11 +584,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         email: email.trim(),
         options: { emailRedirectTo: authRedirectUrl() },
       });
-      return error ? { ok: false, error: error.message } : { ok: true };
+      return error ? { ok: false, error: friendlySignInError(error.message) } : { ok: true };
     } catch {
       return {
         ok: false,
-        error: 'Could not send the sign-in link. Check your connection and try again.',
+        error: AUTH_ERROR_SEND,
       };
     }
   }, [supabase]);
@@ -491,13 +608,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           token,
           type: 'email',
         });
-        return error
-          ? { ok: false, error: 'That code is incorrect or has expired. Request a new one.' }
-          : { ok: true };
+        return error ? { ok: false, error: AUTH_ERROR_CODE } : { ok: true };
       } catch {
         return {
           ok: false,
-          error: 'Could not verify the code. Check your connection and try again.',
+          error: AUTH_ERROR_VERIFY,
         };
       }
     },
@@ -557,9 +672,15 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       state,
       settings: state.settings,
       dueSkills,
+      placement: state.placement ?? null,
       updateSettings,
       recordAnswer,
       finishLesson,
+      markLessonKnown,
+      markLessonTransfer,
+      savePlacement,
+      togglePathStep,
+      setActivePath,
       resetProgress,
       resetAll,
       configured: supabaseConfigured,
@@ -580,6 +701,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       updateSettings,
       recordAnswer,
       finishLesson,
+      markLessonKnown,
+      markLessonTransfer,
+      savePlacement,
+      togglePathStep,
+      setActivePath,
       resetProgress,
       resetAll,
       status,

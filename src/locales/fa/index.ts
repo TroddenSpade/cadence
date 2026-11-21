@@ -12,6 +12,7 @@ import { faPlay } from './play';
 import { faMetronome } from './metronome';
 import { faTuner } from './tuner';
 import { faSettings } from './settings';
+import { faPlacement } from './placement';
 import { faExerciseUi } from './exercises';
 import { faExercisePrompts, faExercisePromptsPartTwo } from './exercisePrompts';
 import { faMusicTerms } from './music';
@@ -72,6 +73,7 @@ export const fa: Record<string, string> = {
   ...faMetronome,
   ...faTuner,
   ...faSettings,
+  ...faPlacement,
   ...faExerciseUi,
   ...faExercisePrompts,
   ...faExercisePromptsPartTwo,

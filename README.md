@@ -7,10 +7,15 @@ The interface is installable as a PWA and is structured so the same build can be
 ## What is included
 
 - **Structured curriculum** across five levels: Foundations, Beginner, Intermediate, Advanced, and Master.
+- **Optional placement check.** A 20-question diagnostic across reading, rhythm, intervals, chords, and ear training recommends a starting level, seeds familiarity into the review queue, and keeps the learner's progress honest.
+- **Prerequisite-aware lessons.** Each lesson has explicit earlier lessons it depends on. Missing prerequisites appear as links before the lesson, and “I already know this” marks a lesson as familiar without inflating the completed count.
+- **Style paths with real completion.** Four traditions sequence lessons, pieces, loops, analysis, and room visits. Every step type counts toward progress, each path ends with a performance/analysis/improv checkpoint, and each has its own vocabulary and listening list.
 - **Guided instrument examples in every section.** Each concept is explained with exact piano keys and guitar string/fret positions, a short “Hear it” playback, and a caption naming the musical point. There are 198 section-level examples across the 77 lessons.
 - **An editorial layer on every lesson.** Each of the 77 lessons opens with **The big idea** — one mental model to hold before the detail — and closes with **Practice & pitfalls**, a four-part routine: *Try this*, *Watch out*, *You have it when*, and *Going further*. The last cue gives experienced players a stretch while the first three keep a beginner moving.
 - **Lesson exercises** for staff reading, note finding, heard and written intervals, chord quality and inversion, chord and scale building, key signatures, rhythm counting and dictation, melodic dictation, scale degrees, and chord progressions.
-- **Daily practice** driven by per-skill strength, review streaks, and expanding review intervals. Missed skills return sooner.
+- **Recall warm-up and transfer task in every lesson.** Each lesson opens with 2–3 retrieval questions from its prerequisites and closes with a short play, sing, transcribe, analyse, or tap task outside the multiple-choice format.
+- **Graded repertoire and etudes** — 35 pieces across five levels, from first open-string tunes to two-voice and post-tonal miniatures. Each has difficulty metadata, a phrase-loop practice scaffold, a tempo ladder, hands-separate guidance, and a recording checkpoint.
+- **Daily practice** driven by per-skill strength, review streaks, and expanding review intervals. Missed skills return sooner. Five explicit modes — due review, weakest skills, new material, maintenance, and a mixed interleaved test — share a remembered session size and show the estimated length before starting.
 - **Piano, guitar, or both.** Note-finding, chord-building, and scale-building questions render on the selected instrument surface. Pitch class is what counts, so any octave or fret position works.
 - **ABC, Do Re Mi, or both.** Note names appear in the selected system across lessons, exercises, staff examples, and the instrument labels. The default shows the letter with solfège in parentheses, such as `C (Do)`.
 - **Synthesized audio** for piano and Karplus–Strong guitar, generated locally with the Web Audio API. No audio files to download.

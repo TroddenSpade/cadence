@@ -18,8 +18,10 @@ import Staff from './Staff';
 interface ExerciseSessionProps {
   specs: ExerciseSpec[];
   title?: string;
-  context: 'lesson' | 'practice' | 'trainer';
+  context: 'lesson' | 'practice' | 'trainer' | 'warmup';
   passThreshold?: number;
+  /** Placement checks should not write answers into the normal review queue. */
+  recordProgress?: boolean;
   onFinish?: (result: SessionResult) => void;
   onDone?: () => void;
   onExit?: () => void;
@@ -48,6 +50,7 @@ export default function ExerciseSession({
   title,
   context,
   passThreshold = 0.7,
+  recordProgress = true,
   onFinish,
   onDone,
   onExit,
@@ -154,7 +157,7 @@ export default function ExerciseSession({
     setAnswers((prev) => [...prev, correct]);
     setSelectedChoice(choice ?? (correct ? '__correct__' : '__wrong__'));
     setPhase('feedback');
-    recordAnswer(question.skills, correct);
+    if (recordProgress) recordAnswer(question.skills, correct);
   };
 
   const handleChoice = (choice: string) => {

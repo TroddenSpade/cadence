@@ -1,4 +1,4 @@
-import { completeSessionBestEffort, expect, openRoute, progressState, test } from './fixtures';
+import { answerQuestionBestEffort, completeSessionBestEffort, expect, openRoute, progressState, test } from './fixtures';
 
 test.describe('lesson page', () => {
   test('presents the lesson, its sections, and the exercise set', async ({ page }) => {
@@ -22,6 +22,38 @@ test.describe('lesson page', () => {
     await page.getByRole('button', { name: 'Exit exercises' }).click();
     await expect(page.locator('.session-embed')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Start exercises' })).toBeVisible();
+  });
+
+  test('runs the recall warm-up and marks the transfer task', async ({ page }) => {
+    await openRoute(page, '/lesson/treble-clef-reading');
+
+    const warmup = page.locator('.lesson-warmup');
+    await expect(warmup).toContainText('Recall warm-up');
+    await warmup.getByRole('button', { name: 'Start warm-up' }).click();
+    await expect(page.locator('.session-count')).toContainText('Question 1 /');
+    const total = Number((await page.locator('.session-count').innerText()).match(/\/\s*(\d+)/)?.[1]);
+    expect(total).toBeGreaterThanOrEqual(2);
+    expect(total).toBeLessThanOrEqual(3);
+    for (let index = 0; index < total; index += 1) {
+      await expect(page.locator('.session-count')).toContainText(`Question ${index + 1} / ${total}`);
+      await answerQuestionBestEffort(page);
+    }
+    await expect(warmup).toContainText('Warm-up complete');
+
+    const transfer = page.locator('.lesson-transfer');
+    await expect(transfer).toContainText('Transfer task');
+    await transfer.getByRole('button', { name: 'Mark transfer complete' }).click();
+    await expect(transfer).toContainText('Transfer complete');
+
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const raw = localStorage.getItem('cadence.progress.v1');
+          if (!raw) return null;
+          return JSON.parse(raw).lessons['treble-clef-reading']?.transferDoneAt ?? null;
+        }),
+      )
+      .toEqual(expect.any(Number));
   });
 
   test('passes the lesson by finding the requested notes, then persists completion', async ({ page }) => {

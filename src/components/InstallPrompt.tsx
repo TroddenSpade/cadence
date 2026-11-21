@@ -54,11 +54,16 @@ export default function InstallPrompt() {
     // card's real height so the dock can hug it instead of using a fixed guess
     // that leaves a gap when the copy wraps onto fewer lines.
     const root = document.documentElement;
-    const measure = () => root.style.setProperty('--install-prompt-height', `${prompt.offsetHeight}px`);
+    let active = true;
+    const measure = () => {
+      if (active) root.style.setProperty('--install-prompt-height', `${prompt.offsetHeight}px`);
+    };
     measure();
+    void document.fonts?.ready.then(measure).catch(() => {});
     const observer = new ResizeObserver(measure);
     observer.observe(prompt);
     return () => {
+      active = false;
       observer.disconnect();
       root.style.removeProperty('--install-prompt-height');
     };

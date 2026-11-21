@@ -136,4 +136,49 @@ export const faRepertoire: Record<string, string> = {
   'Traditional English': 'سنتی انگلیسی',
   'A modal ballad in A minor. The narrow range and slow 3/4 pulse make it a good first minor-key piece for both hands.':
     'تصنیفی مُدال در لا مینور. گسترهٔ محدود و ضرب آهستهٔ ۳/۴ آن را به نخستین قطعهٔ خوب در مینور برای هر دو دست تبدیل می‌کند.',
+  'Open String Waltz': 'والس سیم باز',
+  'A first 3/4 etude using open strings and the G-major downbeat. Keep beat one warm and the two answers light.':
+    'نخستین اتود ۳/۴ با سیم‌های باز و ضرب اول سل ماژور. ضرب اول را گرم و دو پاسخ را سبک نگه دار.',
+  'Minor Third Sketch': 'طرح فاصلهٔ سوم کوچک',
+  'A minor-key sketch that circles the minor third. Keep the fifth finger curved and the wrist free.':
+    'طرحی در مینور که دور سوم کوچک می‌گردد. انگشت پنجم را خمیده و مچ را آزاد نگه دار.',
+  'Open String Folk': 'فولک سیم باز',
+  'A folk-style accompaniment with a simple melodic top line. Let the open strings ring through the chord changes.':
+    'همراهی به سبک فولک با یک خط ملودیک ساده در بالا. بگذار سیم‌های باز در طول تغییر آکوردها زنگ بزنند.',
+  'Seventh Chord Study': 'اتود آکوردهای هفت',
+  'A slow accompaniment study moving through C, G7, Am, and F. Hear the seventh resolve before you change chord.':
+    'اتود آهستهٔ همراهی در دو، سل۷، لا مینور و فا. پیش از تغییر آکورد، حل‌شدن هفتم را بشنو.',
+
+  // ── Difficulty, scaffolding, and the expanded library ────────────
+  'Five graded levels': 'پنج سطح درجه‌بندی‌شده',
+  'Short public-domain pieces and original etudes, each linked to the lesson that prepares it. Read the score, follow the tab, and practise with phrase loops, a tempo ladder, hands separate, and a recording checkpoint.':
+    'قطعه‌های کوتاه با مالکیت عمومی و اتودهای اصیل که هر یک به درسی که آن را آماده می‌کند پیوند دارد. نت‌نگاری را بخوان، تب را دنبال کن و با حلقهٔ عبارت، نردبان تمپو، دست‌های جدا و ایستگاه ضبط تمرین کن.',
+  'Original etude': 'اتود اصیل',
+  Difficulty: 'دشواری',
+  'What this piece asks': 'این قطعه چه می‌خواهد',
+  Together: 'با هم',
+  'Separate first': 'اول جدا',
+  'Position shifts': 'جابه‌جایی دست',
+  'Tempo target': 'تمپوی هدف',
+  Key: 'مایه',
+  'Rhythm challenges': 'چالش‌های ریتم',
+  Solo: 'تک‌نوازی',
+  Ensemble: 'گروه‌نوازی',
+  'Practice scaffold': 'ساختار تمرین',
+  'Build it in layers': 'لایه‌لایه بساز',
+  '1 · Phrase loop': '۱ · حلقهٔ عبارت',
+  'Full piece': 'کل قطعه',
+  'Bars {from}–{to}': 'میزان‌های {from}–{to}',
+  '2 · Hands separate': '۲ · دست‌های جدا',
+  'Right hand alone, then left hand alone, then both together.':
+    'اول دست راست، بعد دست چپ، سپس هر دو با هم.',
+  '3 · Tempo ladder': '۳ · نردبان تمپو',
+  '4 · Recording checkpoint': '۴ · ایستگاه ضبط',
+  'Record the checkpoint': 'ایستگاه را ضبط کن',
+  'Record one clean pass at {bpm} BPM. Listen for a steady pulse, even tone, and a clear phrase ending.':
+    'یک اجرای تمیز در {bpm} BPM ضبط کن. به ضرب یکدست، صدای هموار و پایان روشن عبارت گوش کن.',
+  'Record the accompaniment at {bpm} BPM, then play the melody over the recording and check the balance.':
+    'همراهی را در {bpm} BPM ضبط کن، سپس ملودی را روی ضبط بنواز و تعادل را بررسی کن.',
+  'Record your part at {bpm} BPM, then play it back with a partner or the other hand and listen for balance.':
+    'بخش خود را در {bpm} BPM ضبط کن، سپس آن را با یک همراه یا دست دیگر پخش کن و به تعادل گوش کن.',
 };

@@ -16,13 +16,14 @@ if (legacyHash.startsWith('#/')) {
   window.history.replaceState(null, '', `${base}${legacyHash.slice(1)}`);
 }
 
-initLanguage();
-startPwaUpdates();
+initLanguage().finally(() => {
+  startPwaUpdates();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter basename={baseName}>
-      <App />
-    </BrowserRouter>
-  </StrictMode>,
-);
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BrowserRouter basename={baseName}>
+        <App />
+      </BrowserRouter>
+    </StrictMode>,
+  );
+});

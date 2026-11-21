@@ -1,16 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0d0f13"/>
-  <g opacity=".22" stroke="#f0ece4" stroke-width="4">
-    <line x1="76" y1="214" x2="436" y2="214"/>
-    <line x1="76" y1="240" x2="436" y2="240"/>
-    <line x1="76" y1="266" x2="436" y2="266"/>
-    <line x1="76" y1="292" x2="436" y2="292"/>
-    <line x1="76" y1="318" x2="436" y2="318"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cadence">
+  <defs>
+    <linearGradient id="cadence-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#171b23" />
+      <stop offset=".55" stop-color="#101319" />
+      <stop offset="1" stop-color="#090b0f" />
+    </linearGradient>
+    <linearGradient id="cadence-amber" x1=".15" y1=".05" x2=".9" y2=".95">
+      <stop offset="0" stop-color="#f7d79a" />
+      <stop offset=".5" stop-color="#e8b568" />
+      <stop offset="1" stop-color="#c98d43" />
+    </linearGradient>
+    <radialGradient id="cadence-glow" cx=".5" cy=".44" r=".62">
+      <stop offset="0" stop-color="#e8b568" stop-opacity=".24" />
+      <stop offset="1" stop-color="#e8b568" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#cadence-bg)" />
+  <rect x="9" y="9" width="494" height="494" rx="103" fill="none" stroke="#f0ece4" stroke-opacity=".08" stroke-width="2" />
+  <circle cx="256" cy="248" r="188" fill="url(#cadence-glow)" />
+
+  <g stroke="#f0ece4" stroke-opacity=".12" stroke-width="3" stroke-linecap="round">
+    <path d="M92 182h328" />
+    <path d="M92 208h328" />
+    <path d="M92 234h328" />
+    <path d="M92 260h328" />
+    <path d="M92 286h328" />
   </g>
-  <g fill="#e8b568">
-    <ellipse cx="238" cy="330" rx="46" ry="32" transform="rotate(-18 238 330)"/>
-    <rect x="275" y="128" width="14" height="200" rx="7"/>
-    <path d="M289 128c58 25 64 74 18 108 24-42 10-72-18-84Z"/>
-  </g>
-  <circle cx="376" cy="165" r="23" fill="#79c7b8"/>
+
+  <path
+    d="M349 163 A132 132 0 1 0 349 349"
+    fill="none"
+    stroke="url(#cadence-amber)"
+    stroke-width="52"
+    stroke-linecap="round"
+  />
+
+  <path
+    d="M178 266h38l18-48 28 94 20-46h52"
+    fill="none"
+    stroke="#79c7b8"
+    stroke-width="19"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <circle cx="349" cy="349" r="34" fill="#79c7b8" fill-opacity=".16" />
+  <circle cx="349" cy="349" r="18" fill="#79c7b8" />
 </svg>

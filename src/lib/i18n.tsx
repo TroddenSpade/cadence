@@ -1,5 +1,4 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { fa } from '../locales/fa';
 
 export type Language = 'en' | 'fa';
 
@@ -10,6 +9,50 @@ export const LANGUAGES: Array<{ id: Language; label: string; native: string }> =
 
 const STORAGE_KEY = 'cadence.language';
 const listeners = new Set<() => void>();
+
+let fa: Record<string, string> = {};
+let faLoad: Promise<void> | null = null;
+let faVersion = 0;
+let faFontsPreloaded = false;
+
+function preloadFaFonts(): void {
+  if (faFontsPreloaded || typeof document === 'undefined') return;
+  faFontsPreloaded = true;
+  const base = import.meta.env.BASE_URL;
+  for (const url of [
+    'fonts/Vazirmatn-Regular.woff2',
+    'fonts/Vazirmatn-Medium.woff2',
+    'fonts/Vazirmatn-Bold.woff2',
+  ]) {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'font';
+    link.type = 'font/woff2';
+    link.crossOrigin = 'anonymous';
+    link.href = `${base}${url}`;
+    document.head.appendChild(link);
+  }
+}
+
+function loadFa(): Promise<void> {
+  if (!faLoad) {
+    preloadFaFonts();
+    faLoad = import('../locales/fa')
+      .then(({ fa: dictionary }) => {
+        fa = dictionary;
+        faVersion += 1;
+        listeners.forEach((listener) => listener());
+      })
+      .catch(() => {
+        faLoad = null;
+      });
+  }
+  return faLoad;
+}
+
+function localeSnapshot(): string {
+  return `${language}:${faVersion}`;
+}
 
 function readStoredLanguage(): Language {
   try {
@@ -50,8 +93,9 @@ function applyDocument() {
 }
 
 /** Apply the saved language before React paints its first frame. */
-export function initLanguage(): void {
+export function initLanguage(): Promise<void> {
   applyDocument();
+  return language === 'fa' ? loadFa() : Promise.resolve();
 }
 
 export function setLanguage(next: Language): void {
@@ -63,6 +107,7 @@ export function setLanguage(next: Language): void {
   if (next === language) return;
   language = next;
   applyDocument();
+  if (next === 'fa') void loadFa();
   listeners.forEach((listener) => listener());
 }
 
@@ -104,6 +149,8 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions):
 
 export interface I18nApi {
   language: Language;
+  /** Increments when the lazily loaded dictionary becomes ready. */
+  revision: number;
   dir: 'ltr' | 'rtl';
   setLanguage: (language: Language) => void;
   t: typeof t;
@@ -112,9 +159,12 @@ export interface I18nApi {
 }
 
 export function useI18n(): I18nApi {
-  const current = useSyncExternalStore(subscribeLanguage, getLanguage, () => 'en' as Language);
+  const snapshot = useSyncExternalStore(subscribeLanguage, localeSnapshot, () => 'en:0');
+  const separator = snapshot.indexOf(':');
+  const current: Language = snapshot.slice(0, separator) === 'fa' ? 'fa' : 'en';
   return {
     language: current,
+    revision: Number(snapshot.slice(separator + 1)) || 0,
     dir: isRtl(current) ? 'rtl' : 'ltr',
     setLanguage,
     t,

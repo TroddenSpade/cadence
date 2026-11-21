@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import Icon from '../components/Icons';
 import NoteText from '../components/NoteText';
 import ProgressRing from '../components/ProgressRing';
-import { useCurriculum } from '../data/i18n';
+import { useCurriculumIndex } from '../data/curriculumIndex';
+import { STYLE_PATH_MAP, resolveStylePathStep, stylePathProgress, stylePathStepComplete } from '../data/stylePaths';
 import { exerciseSkillLabel, STARTER_SPECS } from '../lib/exercises';
 import { REPERTOIRE } from '../data/repertoire';
 import {
@@ -18,12 +19,23 @@ import { useI18n } from '../lib/i18n';
 export default function Dashboard() {
   const { t, formatDate } = useI18n();
   const { state, settings, dueSkills } = useProgress();
-  const { allLessons, courseMap, lessonMap, levels: curriculumLevels } = useCurriculum();
+  const { allLessons, courseMap, lessonMap, levels: curriculumLevels } = useCurriculumIndex();
   const levelInfo = levelFromXp(state.xp);
   const baseLesson = currentLesson(state);
   const lesson = lessonMap[baseLesson.id] ?? baseLesson;
   const course = courseMap[baseLesson.courseId];
   const completed = totalCompleted(state);
+  const activePath = state.activePathId ? STYLE_PATH_MAP[state.activePathId] : undefined;
+  const activePathProgress = activePath ? stylePathProgress(activePath, state) : null;
+  const nextPathStep = activePath
+    ? activePath.steps
+        .map((step) => ({
+          step,
+          ...resolveStylePathStep(step, lessonMap, t),
+          completed: stylePathStepComplete(activePath.id, step, state),
+        }))
+        .find((step) => !step.completed)
+    : undefined;
   const today = todayCount(state);
   const goalPercent = Math.min(100, (today / settings.dailyGoal) * 100);
   const levels = lessonsCompletedByLevel(state).map((entry) => ({
@@ -124,6 +136,73 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+      </section>
+
+      {!state.placement && (
+        <section className="panel placement-teaser">
+          <div className="placement-teaser-copy">
+            <span className="eyebrow">{t('Optional check')}</span>
+            <h2>{t('Find your starting point')}</h2>
+            <p>
+              {t(
+                'Take a 10–15 minute placement check across reading, rhythm, intervals, chords, and ear training. It recommends where to begin and tunes your review queue.',
+              )}
+            </p>
+          </div>
+          <Link className="button secondary" to="/placement">
+            {t('Take the placement check')} <Icon name="arrow" size={15} />
+          </Link>
+        </section>
+      )}
+
+      <section className="panel path-continue">
+        <div className="path-continue-copy">
+          <span className="eyebrow">{t('Style path')}</span>
+          {activePath ? (
+            <>
+              <h2>{t('Continue {path}', { path: t(activePath.title) })}</h2>
+              <p>
+                {nextPathStep
+                  ? t('Next step: {step}', { step: nextPathStep.title })
+                  : t('The route is complete. Open the path to finish its checkpoint.')}
+              </p>
+              {activePathProgress && (
+                <div className="path-continue-progress">
+                  <div className="progress-track slim">
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: `${activePathProgress.total ? Math.round((activePathProgress.done / activePathProgress.total) * 100) : 0}%`,
+                      }}
+                    />
+                  </div>
+                  <small>
+                    {t('{done} of {total} steps', {
+                      done: activePathProgress.done,
+                      total: activePathProgress.total,
+                    })}
+                  </small>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <h2>{t('Follow a style path')}</h2>
+              <p>
+                {t(
+                  'Choose a tradition and the next lesson, piece, loop, or analysis task appears here.',
+                )}
+              </p>
+            </>
+          )}
+        </div>
+        <Link
+          className="button primary"
+          to={activePath ? (nextPathStep?.route ?? `/paths/${activePath.id}`) : '/paths'}
+        >
+          {activePath ? (nextPathStep ? t('Continue this path') : t('Open checkpoint')) : t('Browse paths')}
+          <Icon name="arrow" size={15} />
+        </Link>
       </section>
 
       <section className="stat-grid">

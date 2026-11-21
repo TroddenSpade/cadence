@@ -1,0 +1,26 @@
+{
+  "ci": {
+    "collect": {
+      "startServerCommand": "npm run preview -- --host 127.0.0.1 --port 4177 --strictPort",
+      "startServerReadyPattern": "Local:",
+      "startServerReadyTimeout": 30000,
+      "url": ["http://127.0.0.1:4177/"],
+      "numberOfRuns": 1,
+      "settings": {
+        "preset": "desktop"
+      }
+    },
+    "assert": {
+      "assertions": {
+        "categories:performance": ["error", { "minScore": 0.85 }],
+        "categories:accessibility": ["error", { "minScore": 0.9 }],
+        "categories:best-practices": ["warn", { "minScore": 0.9 }],
+        "categories:seo": ["warn", { "minScore": 0.9 }],
+        "resource-summary:script:size": ["error", { "maxNumericValue": 614400 }],
+        "resource-summary:stylesheet:size": ["error", { "maxNumericValue": 153600 }],
+        "resource-summary:font:size": ["error", { "maxNumericValue": 153600 }],
+        "resource-summary:total:size": ["error", { "maxNumericValue": 1228800 }]
+      }
+    }
+  }
+}

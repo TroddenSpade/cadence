@@ -1,13 +1,12 @@
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icons';
 import NoteText from '../components/NoteText';
-import { type Course } from '../data/curriculum';
-import { useCurriculum } from '../data/i18n';
+import { useCurriculumIndex, type CourseIndex } from '../data/curriculumIndex';
 import { completedLessonsInCourse, coursePercent, overallPercent, totalCompleted } from '../lib/courseStats';
 import { useI18n } from '../lib/i18n';
 import { useProgress } from '../lib/progress';
 
-function CourseCard({ course }: { course: Course }) {
+function CourseCard({ course }: { course: CourseIndex }) {
   const { state } = useProgress();
   const { t } = useI18n();
   const percent = Math.round(coursePercent(course, state) * 100);
@@ -59,7 +58,7 @@ function CourseCard({ course }: { course: Course }) {
 
 export default function Courses() {
   const { state } = useProgress();
-  const { courses: allCourses, levels, allLessons } = useCurriculum();
+  const { courses: allCourses, levels, allLessons } = useCurriculumIndex();
   const { t } = useI18n();
   const completed = totalCompleted(state);
   const percent = Math.round(overallPercent(state) * 100);
