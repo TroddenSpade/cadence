@@ -5,7 +5,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { useI18n } from '../lib/i18n';
-import { midiToFullName, midiToName, noteLabelLines, noteName, pitchClass, type Letter, type NoteNaming } from '../lib/music';
+import { midiToFullName, midiToName, noteLabelLines, pitchClass, type Letter, type NoteNaming } from '../lib/music';
 import type { GuitarSpot } from '../lib/types';
 import type { MarkState } from './Piano';
 
@@ -170,7 +170,7 @@ export default function Fretboard({
           const letter = labelName[0] as Letter;
           const accidental = labelName.includes('♯') ? 1 : labelName.includes('♭') ? -1 : 0;
           const octave = Math.floor(string.midi / 12) - 1;
-          const lines = noteLabelLines(letter, accidental, naming).map((line) => `${line}${octave}`);
+          const lines = noteLabelLines(letter, accidental, naming, octave);
           return (
             <g key={string.midi}>
               <line x1={LEFT - 26} x2={RIGHT} y1={y} y2={y} className="string-line" strokeWidth={2.8 - index * 0.3} />
@@ -203,7 +203,7 @@ export default function Fretboard({
             const name = midiToName(midi, preferFlats);
             const letter = name[0] as Letter;
             const accidental = name.includes('♯') ? 1 : name.includes('♭') ? -1 : 0;
-            const displayName = noteName(letter, accidental, naming);
+            const displayName = noteLabelLines(letter, accidental, naming, Math.floor(midi / 12) - 1).join(' ');
             const showName = showLabels && (spot ? true : fret === 0 || Boolean(mark));
             return (
               <g

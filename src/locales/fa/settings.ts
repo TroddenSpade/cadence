@@ -15,6 +15,14 @@ export const faSettings: Record<string, string> = {
   'Solfège only, with fixed do for every written note.': 'فقط سلفژ، با دو ثابت برای هر نت نوشته‌شده.',
   Both: 'هر دو',
   'Show the letter and its solfège translation together.': 'حرف و ترجمهٔ سلفژ آن را با هم نشان بده.',
+  'ABC + numbers': 'ABC + شماره',
+  'Do Re Mi + numbers': 'دو ره می + شماره',
+  'Letter names only, with octave numbers — the standard in English theory.':
+    'فقط نام حروف، با شمارهٔ اکتاو — استاندارد تئوری انگلیسی.',
+  'Solfège with octave numbers, using fixed do for every written note.':
+    'سلفژ با شمارهٔ اکتاو، با دو ثابت برای هر نت نوشته‌شده.',
+  'Show the letter and its solfège translation with octave numbers together.':
+    'حرف و ترجمهٔ سلفژ آن را همراه با شمارهٔ اکتاو نشان بده.',
 
   // Install row
   'not yet': 'هنوز نه',

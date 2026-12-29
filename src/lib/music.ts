@@ -98,9 +98,17 @@ export interface NamedPitch {
 }
 
 /** Stacked labels for tight surfaces such as piano keys. */
-export function noteLabelLines(letter: Letter, accidental = 0, naming: NoteNaming = 'letters'): string[] {
-  if (naming === 'both') return [noteName(letter, accidental, 'letters'), solfegePitchName(letter, accidental)];
-  return [noteName(letter, accidental, naming)];
+export function noteLabelLines(
+  letter: Letter,
+  accidental = 0,
+  naming: NoteNaming = 'letters',
+  octave?: number,
+): string[] {
+  const suffix = octave === undefined ? '' : String(octave);
+  if (naming === 'both') {
+    return [`${noteName(letter, accidental, 'letters')}${suffix}`, `${solfegePitchName(letter, accidental)}${suffix}`];
+  }
+  return [`${noteName(letter, accidental, naming)}${suffix}`];
 }
 
 /** Join several notes, e.g. a chord or scale: `C–E–G (Do–Mi–Sol)`. */

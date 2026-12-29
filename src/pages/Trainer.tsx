@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ExerciseSession from '../components/ExerciseSession';
 import Icon from '../components/Icons';
+import InstrumentNoteTrainer from './InstrumentNoteTrainer';
 import { TOPIC_SPECS, exerciseSkillLabel, topicSpec, type Difficulty, type TopicId } from '../lib/exercises';
 import { useI18n } from '../lib/i18n';
 import { sample } from '../lib/music';
@@ -59,6 +60,9 @@ export default function Trainer() {
   const [topic, setTopic] = useState<TopicId | 'mixed'>(
     initialTopic && (initialTopic === 'mixed' || initialTopic in TOPIC_SPECS) ? initialTopic : 'staff-reading',
   );
+  const [mode, setMode] = useState<'theory' | 'notes'>(() =>
+    searchParams.get('mode') === 'notes' ? 'notes' : 'theory',
+  );
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
   const [sessionSpecs, setSessionSpecs] = useState<ExerciseSpec[] | null>(null);
   const [sessionKey, setSessionKey] = useState(0);
@@ -66,6 +70,9 @@ export default function Trainer() {
   useEffect(() => {
     const param = searchParams.get('topic') as TopicId | 'mixed' | null;
     if (param && (param === 'mixed' || param in TOPIC_SPECS)) setTopic(param);
+    const modeParam = searchParams.get('mode');
+    if (modeParam === 'notes') setMode('notes');
+    else if (modeParam === 'theory' || param) setMode('theory');
   }, [searchParams]);
 
   const topicDef = topic === 'mixed' ? null : TOPIC_SPECS[topic];
@@ -145,6 +152,32 @@ export default function Trainer() {
         </div>
       </header>
 
+      <div className="trainer-mode-tabs" role="tablist" aria-label={t('Trainer mode')}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'theory'}
+          className={mode === 'theory' ? 'active' : ''}
+          onClick={() => setMode('theory')}
+        >
+          <Icon name="book" size={17} />
+          {t('Theory drills')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'notes'}
+          className={mode === 'notes' ? 'active' : ''}
+          onClick={() => setMode('notes')}
+        >
+          <Icon name="target" size={17} />
+          {t('Piano & guitar notes')}
+        </button>
+      </div>
+
+      {mode === 'notes' ? (
+        <InstrumentNoteTrainer />
+      ) : (
       <div className="trainer-layout">
         <section className="panel trainer-builder">
           <div className="trainer-step">
@@ -284,6 +317,7 @@ export default function Trainer() {
           </section>
         </aside>
       </div>
+      )}
     </div>
   );
 }

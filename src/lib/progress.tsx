@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { synth } from './audio';
+import { clamp } from './music';
 import {
   STORAGE_KEY,
   createDefaultState,
@@ -82,6 +83,9 @@ interface ProgressApi extends SyncApi {
   finishLesson: (lessonId: string, score: number, passed: boolean) => void;
   markLessonKnown: (lessonId: string, skillIds: string[]) => void;
   markLessonTransfer: (lessonId: string) => void;
+  markStringLearned: (tuningId: string, stringNumber: number) => void;
+  recordStringPractice: (tuningId: string, stringNumber: number, accuracy: number) => void;
+  recordPianoPractice: (accuracy: number) => void;
   savePlacement: (result: PlacementResult, seedSkillIds: string[], seedStrength: number) => void;
   togglePathStep: (pathId: StylePathId, stepKey: string) => void;
   setActivePath: (pathId: StylePathId) => void;
@@ -511,6 +515,73 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const markStringLearned = useCallback((tuningId: string, stringNumber: number) => {
+    setState((prev) => {
+      const key = `${tuningId}:${stringNumber}`;
+      const existing = prev.noteTrainer.strings[key];
+      if (existing?.learnedAt) return prev;
+      const now = Date.now();
+      return finalizeState({
+        ...prev,
+        noteTrainer: {
+          ...prev.noteTrainer,
+          strings: {
+            ...prev.noteTrainer.strings,
+            [key]: {
+              ...(existing ?? { bestAccuracy: 0, attempts: 0 }),
+              learnedAt: now,
+              lastSeen: now,
+            },
+          },
+        },
+      });
+    });
+  }, []);
+
+  const recordStringPractice = useCallback(
+    (tuningId: string, stringNumber: number, accuracy: number) => {
+      setState((prev) => {
+        const key = `${tuningId}:${stringNumber}`;
+        const existing = prev.noteTrainer.strings[key];
+        const value = clamp(accuracy, 0, 1);
+        const now = Date.now();
+        return finalizeState({
+          ...prev,
+          noteTrainer: {
+            ...prev.noteTrainer,
+            strings: {
+              ...prev.noteTrainer.strings,
+              [key]: {
+                ...(existing ?? { bestAccuracy: 0, attempts: 0 }),
+                bestAccuracy: Math.max(existing?.bestAccuracy ?? 0, value),
+                attempts: (existing?.attempts ?? 0) + 1,
+                lastSeen: now,
+              },
+            },
+          },
+        });
+      });
+    },
+    [],
+  );
+
+  const recordPianoPractice = useCallback((accuracy: number) => {
+    setState((prev) => {
+      const value = clamp(accuracy, 0, 1);
+      return finalizeState({
+        ...prev,
+        noteTrainer: {
+          ...prev.noteTrainer,
+          piano: {
+            bestAccuracy: Math.max(prev.noteTrainer.piano.bestAccuracy, value),
+            attempts: prev.noteTrainer.piano.attempts + 1,
+            lastSeen: Date.now(),
+          },
+        },
+      });
+    });
+  }, []);
+
   const savePlacement = useCallback(
     (result: PlacementResult, seedSkillIds: string[], seedStrength: number) => {
       setState((prev) =>
@@ -678,6 +749,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       finishLesson,
       markLessonKnown,
       markLessonTransfer,
+      markStringLearned,
+      recordStringPractice,
+      recordPianoPractice,
       savePlacement,
       togglePathStep,
       setActivePath,
@@ -703,6 +777,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       finishLesson,
       markLessonKnown,
       markLessonTransfer,
+      markStringLearned,
+      recordStringPractice,
+      recordPianoPractice,
       savePlacement,
       togglePathStep,
       setActivePath,

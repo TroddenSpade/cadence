@@ -44,6 +44,19 @@ export interface DailyTotals {
   correct: number;
 }
 
+export interface StringProgress {
+  learnedAt?: number;
+  bestAccuracy: number;
+  attempts: number;
+  lastSeen?: number;
+}
+
+export interface NoteTrainerProgress {
+  /** Keyed by `${tuningId}:${stringNumber}`. */
+  strings: Record<string, StringProgress>;
+  piano: { bestAccuracy: number; attempts: number; lastSeen?: number };
+}
+
 /**
  * Whole-app progress document.
  *
@@ -74,6 +87,8 @@ export interface AppState {
   /** The style path the learner is currently following, if any. */
   activePathId?: StylePathId;
   activePathUpdatedAt?: number;
+  /** Per-string guitar and piano note-finder mastery. */
+  noteTrainer: NoteTrainerProgress;
   /** Timestamp of the last "reset progress" action, so resets propagate. */
   resetAt: number;
 }
@@ -132,6 +147,7 @@ export function createDefaultState(): AppState {
     dailyByDevice: {},
     settingsUpdatedAt: 0,
     pathSteps: {},
+    noteTrainer: { strings: {}, piano: { bestAccuracy: 0, attempts: 0 } },
     resetAt: 0,
   };
 }
@@ -371,6 +387,34 @@ function sanitizeDailyByDevice(raw: unknown): Record<string, DailyTotals> {
   return result;
 }
 
+function sanitizeNoteTrainer(raw: unknown): NoteTrainerProgress {
+  const value = isRecord(raw) ? raw : {};
+  const strings: Record<string, StringProgress> = {};
+  if (isRecord(value.strings)) {
+    Object.entries(value.strings).forEach(([key, entry]) => {
+      if (!isRecord(entry)) return;
+      const learnedAt = asNumber(entry.learnedAt, 0);
+      const lastSeen = asNumber(entry.lastSeen, 0);
+      strings[key] = {
+        learnedAt: learnedAt > 0 ? learnedAt : undefined,
+        bestAccuracy: clamp(asNumber(entry.bestAccuracy), 0, 1),
+        attempts: Math.max(0, asNumber(entry.attempts)),
+        lastSeen: lastSeen > 0 ? lastSeen : undefined,
+      };
+    });
+  }
+  const piano = isRecord(value.piano) ? value.piano : {};
+  const lastSeen = asNumber(piano.lastSeen, 0);
+  return {
+    strings,
+    piano: {
+      bestAccuracy: clamp(asNumber(piano.bestAccuracy), 0, 1),
+      attempts: Math.max(0, asNumber(piano.attempts)),
+      lastSeen: lastSeen > 0 ? lastSeen : undefined,
+    },
+  };
+}
+
 /**
  * Upgrade a stored or remote document to the current shape. Version 1 kept a
  * single `xp` and `daily` value, which are attributed to the current device on
@@ -415,6 +459,7 @@ export function normalizeState(raw: unknown, deviceId: string): AppState {
     settingsUpdatedAt: asNumber(parsed.settingsUpdatedAt),
     placement: sanitizePlacement(parsed.placement),
     pathSteps: sanitizePathSteps(parsed.pathSteps),
+    noteTrainer: sanitizeNoteTrainer(parsed.noteTrainer),
     activePathId: sanitizeActivePath(parsed.activePathId),
     activePathUpdatedAt: asNumber(parsed.activePathUpdatedAt),
     resetAt: asNumber(parsed.resetAt),
@@ -527,6 +572,33 @@ function mergePlacement(
   return left.completedAt >= right.completedAt ? left : right;
 }
 
+function mergeNoteTrainer(left: NoteTrainerProgress, right: NoteTrainerProgress): NoteTrainerProgress {
+  const strings: Record<string, StringProgress> = { ...left.strings };
+  Object.entries(right.strings).forEach(([key, entry]) => {
+    const existing = strings[key];
+    if (!existing) {
+      strings[key] = { ...entry };
+      return;
+    }
+    strings[key] = {
+      learnedAt: [existing.learnedAt, entry.learnedAt]
+        .filter((value): value is number => typeof value === 'number')
+        .reduce<number | undefined>((earliest, value) => (earliest === undefined ? value : Math.min(earliest, value)), undefined),
+      bestAccuracy: Math.max(existing.bestAccuracy, entry.bestAccuracy),
+      attempts: Math.max(existing.attempts, entry.attempts),
+      lastSeen: Math.max(existing.lastSeen ?? 0, entry.lastSeen ?? 0) || undefined,
+    };
+  });
+  return {
+    strings,
+    piano: {
+      bestAccuracy: Math.max(left.piano.bestAccuracy, right.piano.bestAccuracy),
+      attempts: Math.max(left.piano.attempts, right.piano.attempts),
+      lastSeen: Math.max(left.piano.lastSeen ?? 0, right.piano.lastSeen ?? 0) || undefined,
+    },
+  };
+}
+
 export function mergeStates(local: AppState, remote: AppState): AppState {
   const resetAt = Math.max(local.resetAt, remote.resetAt);
   const newerReset = local.resetAt === remote.resetAt ? null : local.resetAt > remote.resetAt ? local : remote;
@@ -550,6 +622,7 @@ export function mergeStates(local: AppState, remote: AppState): AppState {
       : uniqueDates([...left.practiceDates, ...right.practiceDates]).slice(-MAX_PRACTICE_DATES),
     placement: newerReset ? newerReset.placement : mergePlacement(left.placement, right.placement),
     pathSteps: newerReset ? newerReset.pathSteps : mergeEarliestMap(left.pathSteps, right.pathSteps),
+    noteTrainer: newerReset ? newerReset.noteTrainer : mergeNoteTrainer(left.noteTrainer, right.noteTrainer),
     activePathId: newerReset ? newerReset.activePathId : pathSource.activePathId,
     activePathUpdatedAt: newerReset
       ? newerReset.activePathUpdatedAt

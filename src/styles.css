@@ -10637,3 +10637,614 @@ html[dir='rtl'] .glossary-count {
     content: '';
   }
 }
+
+/* ───────────── instrument note trainer ───────────── */
+
+.trainer-mode-tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.022);
+}
+
+.trainer-mode-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: 0.16s;
+}
+
+.trainer-mode-tabs button:hover {
+  color: var(--text);
+}
+
+.trainer-mode-tabs button.active {
+  color: #1b1408;
+  background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+}
+
+.note-trainer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.note-trainer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.note-instrument-switch,
+.note-naming-options {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.note-instrument-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.note-instrument-switch button.selected {
+  color: #1b1408;
+  background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+}
+
+.note-naming {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.note-naming > span {
+  font-size: 10.5px;
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.note-naming-options button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  padding: 5px 9px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.note-naming-options button.active {
+  background: var(--accent-soft);
+  color: var(--accent-bright);
+}
+
+.note-trainer-example {
+  color: var(--faint);
+  font-size: 11.5px;
+}
+
+.note-trainer-example strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.note-trainer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) 320px;
+  gap: 18px;
+  align-items: start;
+}
+
+.note-trainer-main {
+  padding: 24px;
+}
+
+.note-trainer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.note-trainer-head h2 {
+  margin: 4px 0 6px;
+  font-size: 27px;
+}
+
+.note-trainer-head p {
+  color: var(--muted);
+  font-size: 12px;
+  max-width: 560px;
+}
+
+.note-tuning-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 10px;
+  color: var(--muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.string-path {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  gap: 7px;
+}
+
+.string-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 9px 10px;
+  text-align: left;
+  transition: 0.15s;
+}
+
+.string-step:hover {
+  border-color: var(--line-strong);
+}
+
+.string-step.selected {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.string-step.mastered {
+  border-color: rgba(143, 202, 155, 0.32);
+}
+
+.string-step-number {
+  color: var(--faint);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.string-step strong {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.string-step small {
+  color: var(--faint);
+  font-size: 8.5px;
+}
+
+.string-step.mastered small {
+  color: var(--green);
+}
+
+.string-learn-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 22px 0 12px;
+}
+
+.string-learn-head h3 {
+  font-size: 30px;
+  margin-top: 2px;
+}
+
+.string-learn-head p {
+  color: var(--faint);
+  font-size: 10.5px;
+  margin-top: 3px;
+}
+
+.string-lane-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0c0e12;
+  padding: 8px;
+  scrollbar-width: thin;
+}
+
+.string-lane {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(58px, 1fr));
+  gap: 4px;
+  min-width: 760px;
+}
+
+.string-fret {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 68px;
+  border: 1px solid rgba(240, 236, 228, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025);
+  padding: 5px 3px;
+  transition: 0.14s;
+}
+
+.string-fret:hover:not(:disabled) {
+  border-color: var(--accent-line);
+  background: rgba(232, 181, 104, 0.09);
+}
+
+.string-fret:disabled {
+  opacity: 0.88;
+}
+
+.string-fret.open {
+  border-left: 3px solid rgba(240, 236, 228, 0.45);
+}
+
+.string-fret.octave {
+  border-color: rgba(232, 181, 104, 0.22);
+}
+
+.string-fret.mark-selected,
+.string-fret.mark-lesson,
+.string-fret.mark-target {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.string-fret.mark-correct {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.string-fret.mark-wrong {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+
+.string-fret-number {
+  color: var(--faint);
+  font-size: 8.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.string-fret-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.string-fret-note strong {
+  font-size: 11px;
+  color: var(--text);
+}
+
+.string-fret-note small {
+  color: var(--muted);
+  font-size: 8.5px;
+}
+
+.string-fret-hidden {
+  color: var(--faint);
+  font-size: 16px;
+}
+
+.string-learn-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.string-readout {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.piano-learn {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.015);
+  padding: 14px;
+}
+
+.piano-learn-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.piano-learn-head h3 {
+  font-size: 18px;
+}
+
+.piano-learn-head span {
+  color: var(--faint);
+  font-size: 10px;
+}
+
+.piano-learn .string-readout {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.piano-range-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.piano-range-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.piano-range-head h3 {
+  font-size: 19px;
+}
+
+.piano-range-head p {
+  color: var(--faint);
+  font-size: 10.5px;
+  margin-top: 3px;
+}
+
+.piano-range-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.piano-range {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 10px 11px;
+  text-align: left;
+}
+
+.piano-range:hover {
+  border-color: var(--line-strong);
+}
+
+.piano-range.selected {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.piano-range strong {
+  font-size: 11.5px;
+}
+
+.piano-range span {
+  color: var(--faint);
+  font-size: 9.5px;
+}
+
+.note-trainer-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.note-trainer-side h2 {
+  margin: 4px 0 8px;
+  font-size: 21px;
+}
+
+.note-progress-list {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.note-progress-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.note-progress-row strong {
+  color: var(--text);
+}
+
+.note-example-line {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--accent-bright);
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.note-session {
+  padding: 22px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #15181e, #101217);
+}
+
+.note-session > .progress-track {
+  margin: 12px 0 20px;
+}
+
+.note-question {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.018);
+  padding: 24px;
+}
+
+.note-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 20px;
+}
+
+.note-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.15s;
+}
+
+.note-choice:hover:not(:disabled) {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.note-choice.correct {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.note-choice.wrong {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+
+.note-choice .choice-letter {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.note-choice svg {
+  margin-left: auto;
+  color: var(--green);
+}
+
+.note-session-summary {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+
+.note-session-summary h2 {
+  margin: 4px 0 7px;
+  font-size: 31px;
+}
+
+.note-session-summary p {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 900px) {
+  .note-trainer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .note-trainer-side {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .trainer-mode-tabs {
+    display: flex;
+    width: 100%;
+  }
+
+  .trainer-mode-tabs button {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 9px;
+    font-size: 11px;
+  }
+
+  .note-trainer-head,
+  .string-learn-head,
+  .piano-range-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .string-learn-head .button,
+  .piano-range-head .button {
+    width: 100%;
+  }
+
+  .note-trainer-side {
+    grid-template-columns: 1fr;
+  }
+
+  .note-session {
+    padding: 15px;
+  }
+
+  .note-question {
+    padding: 18px 14px;
+  }
+
+  .note-choice-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .note-session-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+}

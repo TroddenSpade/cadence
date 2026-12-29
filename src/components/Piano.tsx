@@ -10,6 +10,7 @@ import {
   isBlackKey,
   midiToName,
   noteLabelLines,
+  octaveOf,
   pitchClass,
   type Letter,
   type NoteNaming,
@@ -29,6 +30,8 @@ interface PianoProps {
   preferFlats?: boolean;
   /** Exact keys to mark. When present, these replace the pitch-class `marks`. */
   markedKeys?: number[];
+  /** Per-key marks, used for octave-exact feedback. */
+  keyStates?: Record<number, MarkState>;
   /** Pitch classes drawn with root emphasis inside `markedKeys`. */
   rootPitchClasses?: number[];
   /** Suggested finger per MIDI note, drawn as a small badge on the key. */
@@ -44,7 +47,7 @@ function labelLines(midi: number, preferFlats: boolean, naming: NoteNaming): str
   const name = midiToName(midi, preferFlats);
   const letter = name[0] as Letter;
   const accidental = name.includes('♯') ? 1 : name.includes('♭') ? -1 : 0;
-  return noteLabelLines(letter, accidental, naming);
+  return noteLabelLines(letter, accidental, naming, octaveOf(midi));
 }
 
 export default function Piano({
@@ -57,6 +60,7 @@ export default function Piano({
   endMidi = 72,
   preferFlats = false,
   markedKeys,
+  keyStates,
   rootPitchClasses = [],
   fingers = {},
 }: PianoProps) {
@@ -111,6 +115,7 @@ export default function Piano({
   };
 
   const markFor = (midi: number): MarkState | undefined => {
+    if (keyStates) return keyStates[midi];
     if (markedKeys) {
       if (!markedKeys.includes(midi)) return undefined;
       return rootPitchClasses.includes(pitchClass(midi)) ? 'root' : 'lesson';

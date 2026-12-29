@@ -51,6 +51,8 @@ describe('note names', () => {
   it('stacks labels for keys and strings', () => {
     expect(noteLabelLines('D', -1, 'both')).toEqual(['D♭', 'Re♭']);
     expect(noteLabelLines('D', -1, 'letters')).toEqual(['D♭']);
+    expect(noteLabelLines('E', 0, 'both', 4)).toEqual(['E4', 'Mi4']);
+    expect(noteLabelLines('E', 0, 'letters', 2)).toEqual(['E2']);
   });
 
   it('translates key names without losing the mode suffix', () => {

@@ -50,21 +50,21 @@ const INSTRUMENTS: Array<{ id: InstrumentMode; title: string; description: strin
 const NAMING_OPTIONS: Array<{ id: NoteNaming; title: string; example: string; description: string }> = [
   {
     id: 'letters',
-    title: 'ABC',
-    example: 'C · D · E',
-    description: 'Letter names only, the standard in English theory.',
+    title: 'ABC + numbers',
+    example: 'C4 · D4 · E4',
+    description: 'Letter names only, with octave numbers — the standard in English theory.',
   },
   {
     id: 'solfege',
-    title: 'Do Re Mi',
-    example: 'Do · Re · Mi',
-    description: 'Solfège only, with fixed do for every written note.',
+    title: 'Do Re Mi + numbers',
+    example: 'Do4 · Re4 · Mi4',
+    description: 'Solfège with octave numbers, using fixed do for every written note.',
   },
   {
     id: 'both',
     title: 'Both',
-    example: 'C (Do) · D (Re)',
-    description: 'Show the letter and its solfège translation together.',
+    example: 'C4 (Do4) · D4 (Re4)',
+    description: 'Show the letter and its solfège translation with octave numbers together.',
   },
 ];
 
