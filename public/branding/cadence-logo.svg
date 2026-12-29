@@ -1,113 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" role="img" aria-label="Cadence logo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" role="img" aria-label="Cadence — Music theory, in practice">
   <defs>
-    <linearGradient id="logo-amber" x1=".15" y1=".05" x2=".9" y2=".95">
-      <stop offset="0" stop-color="#f7d79a" />
-      <stop offset=".5" stop-color="#e8b568" />
-      <stop offset="1" stop-color="#c98d43" />
+    <linearGradient id="c" x1="120" y1="70" x2="425" y2="445" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f7d79a"/>
+      <stop offset=".36" stop-color="#e8b568"/>
+      <stop offset=".62" stop-color="#e3a05f"/>
+      <stop offset=".86" stop-color="#8fcdbd"/>
+      <stop offset="1" stop-color="#79c7b8"/>
     </linearGradient>
-    <linearGradient id="logo-slur" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#e8b568" />
-      <stop offset="1" stop-color="#79c7b8" />
+    <linearGradient id="s" x1="382" y1="145" x2="382" y2="345" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f0ece4"/>
+      <stop offset="1" stop-color="#e8b568"/>
     </linearGradient>
-    <radialGradient id="logo-glow" cx=".24" cy=".5" r=".42">
-      <stop offset="0" stop-color="#e8b568" stop-opacity=".13" />
-      <stop offset="1" stop-color="#e8b568" stop-opacity="0" />
-    </radialGradient>
+    <linearGradient id="n" x1="322" y1="328" x2="384" y2="372" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a8e0d3"/>
+      <stop offset="1" stop-color="#5ab5a5"/>
+    </linearGradient>
+    <linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e8b568"/>
+      <stop offset="1" stop-color="#79c7b8"/>
+    </linearGradient>
   </defs>
-
-  <circle cx="300" cy="300" r="280" fill="url(#logo-glow)" />
-
-  <g stroke="#f0ece4" stroke-opacity=".1" stroke-width="3" stroke-linecap="round">
-    <path d="M70 230h1460" />
-    <path d="M70 265h1460" />
-    <path d="M70 300h1460" />
-    <path d="M70 335h1460" />
-    <path d="M70 370h1460" />
+  <g transform="translate(70 55) scale(.95)">
+    <path d="M403 139C360 92 313 68 256 68C148 68 62 152 62 256C62 360 148 444 256 444C323 444 383 412 420 360C388 390 344 408 296 408C199 408 122 340 122 256C122 172 199 104 296 104C339 104 378 118 410 148Z" fill="url(#c)"/>
+    <path d="M382 150V342" stroke="url(#s)" stroke-width="16" stroke-linecap="round"/>
+    <ellipse cx="350" cy="350" rx="34" ry="24" transform="rotate(-20 350 350)" fill="url(#n)"/>
   </g>
-  <g opacity=".14" fill="#f0ece4" stroke="none">
-      <ellipse cx="560" cy="300" rx="12" ry="8" transform="rotate(-18 560 300)" />
-      <rect x="571" y="252" width="4" height="48" rx="2" />
-      <ellipse cx="610" cy="265" rx="12" ry="8" transform="rotate(-18 610 265)" />
-      <rect x="621" y="217" width="4" height="48" rx="2" />
-      <ellipse cx="660" cy="300" rx="12" ry="8" transform="rotate(-18 660 300)" />
-      <rect x="671" y="252" width="4" height="48" rx="2" />
-      <ellipse cx="710" cy="335" rx="12" ry="8" transform="rotate(-18 710 335)" />
-      <rect x="721" y="287" width="4" height="48" rx="2" />
-      <ellipse cx="790" cy="300" rx="12" ry="8" transform="rotate(-18 790 300)" />
-      <rect x="776" y="303" width="4" height="48" rx="2" />
-      <ellipse cx="840" cy="335" rx="12" ry="8" transform="rotate(-18 840 335)" />
-      <rect x="826" y="338" width="4" height="48" rx="2" />
-      <ellipse cx="890" cy="300" rx="12" ry="8" transform="rotate(-18 890 300)" />
-      <rect x="876" y="303" width="4" height="48" rx="2" />
-      <ellipse cx="940" cy="265" rx="12" ry="8" transform="rotate(-18 940 265)" />
-      <rect x="926" y="268" width="4" height="48" rx="2" />
-      <ellipse cx="1030" cy="265" rx="12" ry="8" transform="rotate(-18 1030 265)" />
-      <rect x="1041" y="217" width="4" height="48" rx="2" />
-      <ellipse cx="1080" cy="300" rx="12" ry="8" transform="rotate(-18 1080 300)" />
-      <rect x="1091" y="252" width="4" height="48" rx="2" />
-      <ellipse cx="1130" cy="265" rx="12" ry="8" transform="rotate(-18 1130 265)" />
-      <rect x="1141" y="217" width="4" height="48" rx="2" />
-      <ellipse cx="1180" cy="300" rx="12" ry="8" transform="rotate(-18 1180 300)" />
-      <rect x="1191" y="252" width="4" height="48" rx="2" />
-  </g>
-  <g opacity=".16" fill="none" stroke="#f0ece4" stroke-width="3" stroke-linecap="round">
-    <path d="M560 246 C610 214 660 214 710 246" />
-    <path d="M790 330 C840 350 890 350 940 330" />
-    <path d="M1030 208 C1080 176 1130 176 1180 208" />
-    <path d="M1164 244 Q1180 228 1196 244" />
-  </g>
-  <circle cx="1180" cy="250" r="4" fill="#f0ece4" opacity=".16" />
-
-  <text
-    x="148"
-    y="150"
-    fill="#e8b568"
-    font-family="Arial, 'Helvetica Neue', sans-serif"
-    font-size="28"
-    letter-spacing="9"
-  >SOL</text>
-  <text
-    x="312"
-    y="112"
-    fill="#79c7b8"
-    font-family="Arial, 'Helvetica Neue', sans-serif"
-    font-size="28"
-    letter-spacing="9"
-  >DO</text>
-
-  <path
-    d="M220 326 C270 270 320 250 340 260"
-    fill="none"
-    stroke="url(#logo-slur)"
-    stroke-width="12"
-    stroke-linecap="round"
-    opacity=".75"
-  />
-  <ellipse cx="180" cy="335" rx="28" ry="20" transform="rotate(-18 180 335)" fill="url(#logo-amber)" />
-  <rect x="203" y="175" width="12" height="160" rx="6" fill="url(#logo-amber)" />
-  <ellipse cx="355" cy="300" rx="25" ry="18" transform="rotate(-18 355 300)" fill="#79c7b8" />
-  <rect x="375" y="160" width="11" height="140" rx="5.5" fill="#79c7b8" />
-
-  <text
-    x="520"
-    y="390"
-    fill="#f0ece4" font-family="Georgia, 'Times New Roman', serif" font-size="150" letter-spacing="10"
-  >CA</text>
-  <g transform="translate(742.99 394.16) scale(.13257 -.12)">
-    <path d="M314 801Q300 854 291.0 906.0Q282 958 282 1012Q282 1059 288.5 1100.5Q295 1142 307 1177Q320 1217 341.0 1252.5Q362 1288 385.5 1311.0Q409 1334 427 1334Q451 1334 493 1249Q514 1206 524.0 1156.0Q534 1106 534 1049Q534 978 515.0 907.5Q496 837 459.5 775.0Q423 713 372 666L407 498Q422 500 432.0 501.0Q442 502 447 502Q508 502 556.0 467.5Q604 433 632.5 377.0Q661 321 661 254Q661 177 621.5 115.5Q582 54 503 25Q508 8 532 -117Q538 -147 541.0 -164.5Q544 -182 545.0 -195.0Q546 -208 546 -225Q546 -275 521.5 -314.5Q497 -354 455.5 -376.0Q414 -398 363 -398Q311 -398 271.0 -378.5Q231 -359 208.0 -324.5Q185 -290 185 -245Q185 -197 211.5 -165.0Q238 -133 287 -133Q329 -133 355.5 -163.5Q382 -194 382 -236Q382 -272 357.0 -299.0Q332 -326 292 -326H282Q308 -365 364 -365Q433 -365 472.0 -320.0Q511 -275 511 -205Q511 -188 507.0 -159.5Q503 -131 493 -91Q483 -51 477.5 -25.0Q472 1 470 12Q436 2 390 2Q304 2 222 52Q142 102 96.0 184.0Q50 266 50 361Q50 451 91 530Q132 609 192.5 675.0Q253 741 314 801ZM341 826Q364 838 390.0 870.5Q416 903 440.0 945.0Q464 987 479.0 1029.5Q494 1072 494 1106Q494 1142 483.0 1163.0Q472 1184 445 1184Q421 1184 398.5 1162.0Q376 1140 358.5 1103.5Q341 1067 331.0 1022.0Q321 977 321 930Q321 898 327.5 872.0Q334 846 341 826ZM398 379Q371 373 347.0 353.5Q323 334 308.5 306.5Q294 279 294 248Q294 223 307.0 196.5Q320 170 339 154Q352 142 365 136Q380 129 380 123Q380 120 370 117Q332 126 301.5 151.0Q271 176 253.5 211.5Q236 247 236 287Q236 330 253.5 370.0Q271 410 302.5 442.0Q334 474 374 490L345 641Q229 547 174.5 456.5Q120 366 120 277Q120 212 154.0 156.0Q188 100 247.0 65.5Q306 31 380 31Q400 31 420.5 35.0Q441 39 464 45ZM495 55Q593 97 593 227Q593 270 571.0 305.5Q549 341 512.0 362.0Q475 383 429 383Z" fill="#e8b568" />
-  </g>
-  <text
-    x="832"
-    y="390"
-    fill="#f0ece4" font-family="Georgia, 'Times New Roman', serif" font-size="150" letter-spacing="10"
-  >ENCE</text>
-  <line x1="526" y1="428" x2="610" y2="428" stroke="#e8b568" stroke-width="4" stroke-linecap="round" />
-  <text
-    x="526"
-    y="476"
-    fill="#a09c93"
-    font-family="Arial, 'Helvetica Neue', sans-serif"
-    font-size="27"
-    letter-spacing="7"
-  >MUSIC THEORY, IN PRACTICE</text>
+  <text x="560" y="345" fill="#f0ece4" font-family="Georgia, 'Times New Roman', serif" font-size="224" letter-spacing="2">Cadence</text>
+  <rect x="566" y="402" width="124" height="5" rx="2.5" fill="url(#rule)"/>
+  <text x="566" y="464" fill="#a09c93" font-family="Arial, 'Helvetica Neue', sans-serif" font-size="30" letter-spacing="8">MUSIC THEORY, IN PRACTICE</text>
 </svg>

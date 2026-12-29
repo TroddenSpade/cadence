@@ -100,7 +100,7 @@ function Sidebar() {
     <aside className="sidebar">
       <NavLink to="/" className="brand">
         <span className="brand-mark">
-          <CadenceMark size={24} />
+          <CadenceMark size={34} />
         </span>
         <span className="brand-copy">
           <strong>{t('Cadence')}</strong>
@@ -155,7 +155,7 @@ function MobileHeader() {
     <header className="mobile-header">
       <NavLink to="/" className="brand compact">
         <span className="brand-mark">
-          <CadenceMark size={20} />
+          <CadenceMark size={28} />
         </span>
         <span className="brand-copy">
           <strong>{t('Cadence')}</strong>

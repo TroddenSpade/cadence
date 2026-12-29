@@ -404,11 +404,16 @@ strong {
   place-items: center;
   width: 42px;
   height: 42px;
-  border-radius: 13px;
-  color: #17120a;
-  background: linear-gradient(140deg, var(--accent-bright), var(--accent) 55%, #b9863f);
-  box-shadow: 0 6px 22px rgba(232, 181, 104, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   flex-shrink: 0;
+}
+
+.brand-mark svg {
+  display: block;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.28));
 }
 
 .brand-copy {
@@ -4829,7 +4834,7 @@ html.lang-fa .sidebar-language-label {
   .brand.compact .brand-mark {
     width: 34px;
     height: 34px;
-    border-radius: 10px;
+    border-radius: 0;
   }
 
   .brand.compact .brand-copy strong {
